@@ -343,9 +343,51 @@ def build_ember_scar(collection, materials, rng):
     props.append(primitive_cube(
         "Ember_ObsidianMine_Lintel", (mine_x, mine_y, mine_z + 4.65),
         (7.0, .9, .62), stone, collection, .06))
+    # The mine now has a real walk-in opening and a furnished interior.
+    # The old single dark slab was a visual blocker, not a usable mine entrance.
     props.append(primitive_cube(
-        "Ember_ObsidianMine_DarkEntrance", (mine_x, mine_y - .10, mine_z + 2.35),
-        (4.7, .16, 4.1), dark, collection, .04))
+        "Ember_ObsidianMine_Threshold",
+        (mine_x, mine_y - 2.95, mine_z + .79),
+        (3.15, .86, .18), metal, collection, .035))
+    add_stilt_hut_interior(
+        props, "Ember_ObsidianMine_Interior",
+        mine_x, mine_y, mine_z + .68,
+        7.0, 5.2, 3.65,
+        dark, metal, stone, lava, collection, variant=5)
+    props.append(primitive_cube(
+        "Ember_ObsidianMine_InteriorRoof",
+        (mine_x, mine_y, mine_z + 4.58),
+        (8.0, 6.2, .48), dark, collection, .075))
+    # Ore grading racks, tool boards and warm crystal lamps make the mine
+    # legible as a working place rather than a dark entrance prop.
+    for index, x_offset in enumerate((-2.35, 2.35)):
+        props.append(primitive_cube(
+            f"Ember_ObsidianMine_OreRack_{index}",
+            (mine_x + x_offset, mine_y + 1.35, mine_z + 1.45),
+            (.28, 2.65, 2.35), metal, collection, .035))
+        for shelf in range(3):
+            shelf_z = mine_z + .98 + shelf * .74
+            props.append(primitive_cube(
+                f"Ember_ObsidianMine_OreShelf_{index}_{shelf}",
+                (mine_x + x_offset * .75, mine_y + 1.35, shelf_z),
+                (1.65, 2.45, .12), stone, collection, .025))
+            for ore in range(3):
+                props.append(primitive_ico(
+                    f"Ember_ObsidianMine_Ore_{index}_{shelf}_{ore}",
+                    (mine_x + x_offset * .75 + (ore - 1) * .36,
+                     mine_y + .88 + (ore % 2) * .8, shelf_z + .22),
+                    (.22, .24, .28 + .05 * ore),
+                    lava if (ore + shelf) % 2 else accent, collection, 1))
+    for index, x_offset in enumerate((-2.8, 2.8)):
+        props.append(primitive_cylinder(
+            f"Ember_ObsidianMine_CrystalLampStem_{index}",
+            (mine_x + x_offset, mine_y - 1.15, mine_z + 2.05),
+            (mine_x + x_offset, mine_y - 1.15, mine_z + 3.15),
+            .055, metal, collection, .045, 8))
+        props.append(primitive_ico(
+            f"Ember_ObsidianMine_CrystalLamp_{index}",
+            (mine_x + x_offset, mine_y - 1.15, mine_z + 3.25),
+            (.16, .16, .34), lava, collection, 2))
     ember_outer_route = [
         (-3.0, 0.0, terrain_height("ember_scar", -3.0, 0.0, 703) + .18),
         (10.0, 12.0, terrain_height("ember_scar", 10.0, 12.0, 704) + .18),
@@ -475,6 +517,57 @@ def build_frostveil(collection, materials, rng):
     props.append(primitive_cube(
         "Frostveil_WindwardObservatory_Deck",
         (obs_x, obs_y, obs_z + 3.4), (8.8, 7.0, .42), metal, collection, .06))
+
+    # A separate warm observatory shelter gives the ridge a second enterable
+    # building. It is close to the telescope tower but has its own foundation,
+    # door/window openings, study furniture and a roof that can be lightmapped.
+    shelter_x, shelter_y = 27.2, -36.0
+    shelter_z = terrain_height("frostveil", shelter_x, shelter_y, 840)
+    props.append(primitive_cube(
+        "Frostveil_ObservatoryShelter_Foundation",
+        (shelter_x, shelter_y, shelter_z + .32),
+        (8.6, 6.6, .64), deep_ice, collection, .08))
+    for sx in (-3.25, 3.25):
+        for sy in (-2.35, 2.35):
+            props.append(primitive_cylinder(
+                "Frostveil_ObservatoryShelter_Post",
+                (shelter_x + sx, shelter_y + sy, shelter_z + .58),
+                (shelter_x + sx, shelter_y + sy, shelter_z + 4.55),
+                .24, metal, collection, .18, 9))
+    props.append(primitive_cube(
+        "Frostveil_ObservatoryShelter_Roof",
+        (shelter_x, shelter_y, shelter_z + 4.88),
+        (9.2, 7.2, .48), snow, collection, .08))
+    props.append(primitive_cube(
+        "Frostveil_ObservatoryShelter_Threshold",
+        (shelter_x, shelter_y - 3.34, shelter_z + .76),
+        (3.0, .72, .18), metal, collection, .035))
+    add_stilt_hut_interior(
+        props, "Frostveil_ObservatoryShelter_Interior",
+        shelter_x, shelter_y, shelter_z + .64,
+        7.2, 5.2, 3.8,
+        deep_ice, metal, snow, crystal, collection, variant=6)
+    # The interior has a star-chart board, a low ice-glass specimen case and
+    # a fixed telescope mount; decorative crystal pieces stay non-colliding.
+    props.append(primitive_cube(
+        "Frostveil_ObservatoryShelter_StarChart",
+        (shelter_x, shelter_y + 2.45, shelter_z + 2.15),
+        (2.5, .10, 1.65), crystal, collection, .025))
+    props.append(primitive_cube(
+        "Frostveil_ObservatoryShelter_SpecimenCase",
+        (shelter_x - 1.75, shelter_y + .65, shelter_z + 1.12),
+        (1.35, .85, .95), ice, collection, .06))
+    props.append(primitive_cylinder(
+        "Frostveil_ObservatoryShelter_TelescopeMount",
+        (shelter_x + 1.7, shelter_y + .5, shelter_z + .75),
+        (shelter_x + 1.7, shelter_y + .5, shelter_z + 2.2),
+        .14, metal, collection, .12, 10))
+    props.append(primitive_cylinder(
+        "Frostveil_ObservatoryShelter_TelescopeTube",
+        (shelter_x + 1.7, shelter_y + .5, shelter_z + 2.2),
+        (shelter_x + 2.0, shelter_y + .1, shelter_z + 2.75),
+        .16, crystal, collection, .08, 10))
+
     frost_monastery_route = [
         (0.0, 2.0, terrain_height("frostveil", 0.0, 2.0, 831) + .18),
         (-16.0, 15.0, terrain_height("frostveil", -16.0, 15.0, 832) + .18),
@@ -489,6 +582,12 @@ def build_frostveil(collection, materials, rng):
         (obs_x, obs_y, obs_z + .18),
     ]
     add_path(collection, snow, frost_observatory_route, 1.9, "Frostveil_Observatory_Route")
+    frost_shelter_route = [
+        (obs_x, obs_y, obs_z + .18),
+        (34.0, -36.0, terrain_height("frostveil", 34.0, -36.0, 841) + .18),
+        (shelter_x, shelter_y, shelter_z + .18),
+    ]
+    add_path(collection, snow, frost_shelter_route, 1.65, "Frostveil_ObservatoryShelter_Route")
     return terrain, props, spawn
 
 
@@ -1308,7 +1407,17 @@ def main():
                 "Ember_Ashwatch_Interior_DoorJamb_", "Ember_Ashwatch_Interior_OpenDoorLeaf",
                 "Ember_Ashwatch_Interior_WindowFrame",
                 "Ember_ObsidianMine_Foundation", "Ember_ObsidianMine_ArchPillar",
-                "Ember_ObsidianMine_Lintel", "Ember_ObsidianMine_DarkEntrance",
+                "Ember_ObsidianMine_Lintel", "Ember_ObsidianMine_Threshold",
+                "Ember_ObsidianMine_InteriorRoof",
+                "Ember_ObsidianMine_Interior_FrontWall_",
+                "Ember_ObsidianMine_Interior_SideWall_",
+                "Ember_ObsidianMine_Interior_RearWall_",
+                "Ember_ObsidianMine_Interior_DoorHeader",
+                "Ember_ObsidianMine_Interior_RearWindowSill",
+                "Ember_ObsidianMine_Interior_RearWindowLintel",
+                "Ember_ObsidianMine_Interior_DoorJamb_",
+                "Ember_ObsidianMine_Interior_OpenDoorLeaf",
+                "Ember_ObsidianMine_Interior_WindowFrame",
                 "Ember_ObsidianMine_Route_",
             ),
             "frostveil": (
@@ -1332,7 +1441,21 @@ def main():
                 "Frostveil_Monastery_Route_",
                 "Frostveil_WindwardObservatory_Base",
                 "Frostveil_WindwardObservatory_Deck",
+                "Frostveil_ObservatoryShelter_Foundation",
+                "Frostveil_ObservatoryShelter_Post",
+                "Frostveil_ObservatoryShelter_Roof",
+                "Frostveil_ObservatoryShelter_Threshold",
+                "Frostveil_ObservatoryShelter_Interior_FrontWall_",
+                "Frostveil_ObservatoryShelter_Interior_SideWall_",
+                "Frostveil_ObservatoryShelter_Interior_RearWall_",
+                "Frostveil_ObservatoryShelter_Interior_DoorHeader",
+                "Frostveil_ObservatoryShelter_Interior_RearWindowSill",
+                "Frostveil_ObservatoryShelter_Interior_RearWindowLintel",
+                "Frostveil_ObservatoryShelter_Interior_DoorJamb_",
+                "Frostveil_ObservatoryShelter_Interior_OpenDoorLeaf",
+                "Frostveil_ObservatoryShelter_Interior_WindowFrame",
                 "Frostveil_Observatory_Route_",
+                "Frostveil_ObservatoryShelter_Route_",
             ),
             "drowned_mire": (
                 "_FrontWall_", "_SideWall_", "_RearWall_", "_DoorHeader",
@@ -1392,8 +1515,8 @@ def main():
             "hollow_citadel": 80,
         }
         collision_scope_by_region = {
-            "ember_scar": "terrain, basalt ribs, obsidian spires, scoria rocks, Ashen Forge, Ashwatch furnished interior, Obsidian Mine and approach paths",
-            "frostveil": "terrain, glacier peaks, ice arches, pine trunks, altar, furnished Windward Monastery, observatory and paths",
+            "ember_scar": "terrain, basalt ribs, obsidian spires, scoria rocks, Ashen Forge, Ashwatch furnished interior, open Obsidian Mine with furnished interior and approach paths",
+            "frostveil": "terrain, glacier peaks, ice arches, pine trunks, altar, furnished Windward Monastery, observatory shelter interior and linked ridge paths",
             "drowned_mire": "terrain, six village huts, four landing huts, dock, ferry and boardwalks",
             "hollow_citadel": "terrain, curtain walls, towers, keep, gate, stairs, Rift Gate anchors, furnished Ossuary and watch-post interiors, and paths",
         }
