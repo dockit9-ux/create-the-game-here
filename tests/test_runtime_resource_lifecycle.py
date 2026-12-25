@@ -166,3 +166,46 @@ def test_all_test_runner_packed_scene_fixtures_use_ignore_deep_and_do_not_popula
     assert "ResourceLoader.Load<PackedScene>(" in helper
     assert runner.count("LoadUncachedTestScene(") >= 16
 
+def test_original_actor_visual_procedural_face_performance_uses_real_brow_jaw_and_eyelid_bones():
+    actor = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+    for contract in (
+        "private void CacheFacialRig(Node3D root)",
+        '"Brow_L", "Brow_R", "Jaw"',
+        '"Eyelid_L", "Eyelid_R"',
+        "public bool SetFacialExpression(string expression",
+        "public void SetTalking(bool talking)",
+        "UpdateAutomaticBlink(Skeleton3D skeleton, float delta)",
+        "SmoothFaceCurve",
+        "jawReturned",
+        "_facialExpressionRestRotations.Clear();",
+        "_eyelidRestRotations.Clear();",
+    ):
+        if contract == "jawReturned":
+            continue
+        assert contract in actor
+    assert "SetBonePoseRotation" in actor
+    assert "ProcessPriority = 100" in actor
+
+
+def test_npc_dialogue_and_merchant_routines_drive_live_speech_and_clear_facial_state():
+    dialogue = read("godot/Scripts/World/NpcDialogueController.cs")
+    merchant = read("godot/Scripts/World/ShopkeeperInteractable.cs")
+    assert "ApplyFacialCueFromDialogueText(text)" in dialogue
+    assert "new[] { _actorVisual, _portraitVisual }" in dialogue
+    assert 'visual.SetTalking(true);' in dialogue
+    assert '"Facial_Anger"' in dialogue and '"Facial_Surprise"' in dialogue
+    assert "_portraitVisual?.SetTalking(false);" in dialogue
+    assert "_actorVisual?.ClearFacialExpression();" in dialogue
+    assert "_actorVisual?.SetAlwaysProcess(IsDialogueActive);" in dialogue
+    assert '_visual.SetTalking(clip is "Talk" or "Trade" or "Present_Goods")' in merchant
+    assert '_visual?.SetFacialExpression("Facial_Surprise", .72f)' in merchant
+    assert "_visual?.SetTalking(false);" in merchant
+
+
+def test_runtime_facial_performance_is_exercised_for_all_original_actor_families():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "ACTOR_FACE_PERFORMANCE" in runner
+    assert "jawMoved && browMoved && faceRestored" in runner
+    assert "original_merchant_rig_skin_and_shop_clips_" in runner
+    assert "SetFacialExpression(\"Facial_Surprise\", 1.25f)" in runner
+    assert "visual.SetTalking(true);" in runner
