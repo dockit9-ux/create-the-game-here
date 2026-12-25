@@ -995,6 +995,34 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
              (pouch * 0.30, -0.181, 1.055), (0.045, 0.018, 0.034),
              trim_mat, "Hips", 0.01)
 
+    # Fine armour engraving pass: the raised collar, radial breastplate ribs and
+    # socketed rivets create layered highlights instead of one flat metal slab.
+    torus("ArtisanNeckCollar", (0, 0, 1.885), 0.132, 0.012, trim_mat, "Chest")
+    for sign in (-1, 1):
+        cyl("ArtisanChestRib_" + ("L" if sign < 0 else "R"),
+            (sign * 0.17, -0.255, 1.79),
+            (sign * 0.235, -0.231, 1.54),
+            0.014, trim_mat, "Chest", 0.009, 8)
+        for stud_index, z in enumerate((1.53, 1.78)):
+            sphere("ArtisanChestRivet_" + ("L" if sign < 0 else "R") + "_" + str(stud_index),
+                   (sign * 0.235, -0.267, z),
+                   (0.014, 0.009, 0.014), glint_mat, "Chest", segments=10, rings=6)
+        # Raised cheek contour and temple inlay remain on the head bone so they
+        # follow the same facial animation and look-at motion as the original face.
+        sphere("ArtisanCheekPlate_" + ("L" if sign < 0 else "R"),
+               (sign * 0.126, -0.148, 2.105),
+               (0.044, 0.018, 0.024), armour_mat, "Head", segments=14, rings=8)
+        sphere("ArtisanCheekStud_" + ("L" if sign < 0 else "R"),
+               (sign * 0.142, -0.166, 2.108),
+               (0.009, 0.007, 0.009), trim_mat, "Head", segments=8, rings=6)
+        cyl("ArtisanTempleInlay_" + ("L" if sign < 0 else "R"),
+            (sign * 0.155, -0.117, 2.26),
+            (sign * 0.166, -0.109, 2.20),
+            0.009, hair_accent_mat, "Head", 0.004, 7)
+    for stud_index, x in enumerate((-0.16, 0.16)):
+        sphere("ArtisanBeltRivet_" + str(stud_index),
+               (x, -0.177, 1.082), (0.014, 0.008, 0.014),
+               glint_mat, "Hips", segments=10, rings=6)
     # Layered, articulated face: inset sockets, sclera, iris, pupil and catchlights.
     # Eye and lid components are weighted to independent face bones for gaze and blink.
     for side, sign in (("L", -1), ("R", 1)):
@@ -1026,6 +1054,15 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
         0.006, pupil_mat, "Jaw", 0.006, 10)
     sphere("LowerLip", (0, -0.163, 2.065), (0.032, 0.012, 0.008),
            trim_mat, "Jaw", segments=16, rings=8)
+    for sign in (-1, 1):
+        # Fine jaw hinges and a subtle cheek-to-ear seam give the face more depth
+        # without replacing the existing independently animated jaw/eye controls.
+        sphere("ArtisanJawHinge_" + ("L" if sign < 0 else "R"),
+               (sign * 0.145, -0.112, 2.075),
+               (0.022, 0.016, 0.025), dark_mat, "Jaw", segments=12, rings=8)
+        sphere("ArtisanEarInset_" + ("L" if sign < 0 else "R"),
+               (sign * 0.194, -0.012, 2.16),
+               (0.010, 0.030, 0.036), trim_mat, "Head", segments=10, rings=6)
     cube("BrowCenter", (0, -0.165, 2.235), (0.19, 0.025, 0.025),
          dark_mat, "Head", 0.01)
     cyl("Crest", (0, 0.0, 2.28), (0, 0.0, 2.52), 0.065, armour_mat, "Head", 0.012, 8)
@@ -1129,6 +1166,16 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
                    (sign * (0.686 + knuckle * 0.032), -0.121, 1.195),
                    (0.018, 0.014, 0.018), trim_mat, side + "Hand", segments=12, rings=8)
 
+        for rivet_index, z in enumerate((1.27, 1.40)):
+            sphere(side + "ArtisanBracerRivet_" + str(rivet_index),
+                   (sign * 0.595, -0.137, z),
+                   (0.012, 0.008, 0.012), glint_mat, side + "LowerArm",
+                   segments=10, rings=6)
+        cyl(side + "ArtisanGauntletSeam",
+            (sign * 0.675, -0.111, 1.22),
+            (sign * 0.728, -0.105, 1.16),
+            0.012, trim_mat, side + "Hand", 0.006, 8)
+
     # Legs are articulated from hips to boot soles; each segment has its own skin weight.
     for side, sign in (("Left", -1), ("Right", 1)):
         hip = (sign * 0.14, 0, 0.98)
@@ -1157,6 +1204,20 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
                (0.13, 0.23, 0.12), dark_mat, side + "Foot")
         cube(side + "BootPlate", (sign * 0.15, -0.22, 0.17),
              (0.20, 0.15, 0.075), armour_mat, side + "Foot", 0.025)
+
+        for stud_index, z in enumerate((0.72, 0.84)):
+            sphere(side + "ArtisanThighStud_" + str(stud_index),
+                   (sign * 0.15, -0.151, z),
+                   (0.012, 0.008, 0.012), glint_mat, side + "UpperLeg",
+                   segments=10, rings=6)
+        sphere(side + "ArtisanBootStud",
+               (sign * 0.15, -0.302, 0.175),
+               (0.015, 0.008, 0.012), trim_mat, side + "Foot",
+               segments=10, rings=6)
+        cyl(side + "ArtisanGreaveRidge",
+            (sign * 0.15, -0.125, 0.43),
+            (sign * 0.15, -0.125, 0.26),
+            0.013, glint_mat, side + "LowerLeg", 0.008, 8)
 
     # Back-mounted energy rings make the silhouette readable from the gameplay camera.
     torus("BackEnergyRing", (0, 0.20, 1.63), 0.22, 0.025, aura_mat, "Chest", (math.pi / 2, 0, 0))
