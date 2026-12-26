@@ -1500,6 +1500,28 @@ public partial class AudioManager : Node
             player.Stream = null!;
         }
 
+        // Detach every player before releasing its stream/playback resources.
+        // AudioStreamGeneratorPlayback is a separate RefCounted native object; merely
+        // dropping its managed field leaves a native playback allocation alive until
+        // process teardown on headless/mobile shutdown paths.
+        static void ReleaseResource(GodotObject? resource)
+        {
+            if (resource is not null && GodotObject.IsInstanceValid(resource))
+                resource.Dispose();
+        }
+
+        ReleaseResource(_musicPlayback);
+        ReleaseResource(_ambiencePlayback);
+        ReleaseResource(_sfxPlayback);
+        ReleaseResource(_dialoguePlayback);
+        ReleaseResource(_musicGenerator);
+        ReleaseResource(_ambienceGenerator);
+        ReleaseResource(_sfxGenerator);
+        ReleaseResource(_dialogueGenerator);
+
+        foreach (AudioStreamWav stream in _spatialCueStreams.Values)
+            ReleaseResource(stream);
+
         _musicPlayback = null;
         _ambiencePlayback = null;
         _sfxPlayback = null;
