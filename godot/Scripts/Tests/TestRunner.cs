@@ -67,8 +67,8 @@ public partial class TestRunner : Node
 
         var noCampaignQuests = new HashSet<string>(StringComparer.Ordinal);
         var noCampaignBosses = new HashSet<string>(StringComparer.Ordinal);
-        EchoesOfTheRift.Core.EchoesOfTheRift.Core.CampaignChapterDefinition firstChapter = CampaignProgressionCatalog.Chapters[0];
-        EchoesOfTheRift.Core.EchoesOfTheRift.Core.CampaignChapterDefinition secondChapter = CampaignProgressionCatalog.Chapters[1];
+        EchoesOfTheRift.Core.CampaignChapterDefinition firstChapter = CampaignProgressionCatalog.Chapters[0];
+        EchoesOfTheRift.Core.CampaignChapterDefinition secondChapter = CampaignProgressionCatalog.Chapters[1];
         var firstQuestOnly = new HashSet<string>([firstChapter.QuestId], StringComparer.Ordinal);
         var firstBossOnly = new HashSet<string>([firstChapter.BossId], StringComparer.Ordinal);
         var firstChapterCompleteQuests = new HashSet<string>([firstChapter.QuestId], StringComparer.Ordinal);
