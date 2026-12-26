@@ -5259,6 +5259,7 @@ public partial class TestRunner : Node
         SceneState state = GetSceneStateAndRelease(packed);
         try
         {
+            int geometryCount = 0;
             int staticBodyCount = 0;
             int collisionShapeCount = 0;
             bool lod0 = false;
