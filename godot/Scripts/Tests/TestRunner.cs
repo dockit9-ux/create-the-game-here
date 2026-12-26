@@ -5323,31 +5323,30 @@ public partial class TestRunner : Node
                     WorldService.Instance.CompletedBosses) == 0 &&
                 !WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
 
-            foreach (EchoesOfTheRift.Core.CampaignChapterDefinition chapter in CampaignProgressionCatalog.Chapters.Take(4))
-            {
-                QuestService.Instance.CompletedQuests.Add(chapter.QuestId);
+            // All five story decisions complete their linked main quests and the
+            // final Sovereign can already be defeated, but the first four regional
+            // bosses must still be cleared in order before the campaign can end.
+            foreach (EchoesOfTheRift.Core.CampaignChapterDefinition chapter in CampaignProgressionCatalog.Chapters.Take(3))
                 WorldService.Instance.CompletedBosses.Add(chapter.BossId);
-            }
             QuestService.Instance.NotifyFinalBossDefeated();
-            bool fifthChapterStillRequired =
+            bool fourthRegionalBossStillRequired =
                 CampaignProgressionCatalog.GetSequentialCompletedCount(
                     QuestService.Instance.CompletedQuests,
-                    WorldService.Instance.CompletedBosses) == 4 &&
+                    WorldService.Instance.CompletedBosses) == 3 &&
                 !WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
 
-            EchoesOfTheRift.Core.CampaignChapterDefinition finalChapter = CampaignProgressionCatalog.Chapters[^1];
-            QuestService.Instance.CompletedQuests.Add(finalChapter.QuestId);
-            WorldService.Instance.CompletedBosses.Add(finalChapter.BossId);
+            EchoesOfTheRift.Core.CampaignChapterDefinition fourthChapter = CampaignProgressionCatalog.Chapters[3];
+            WorldService.Instance.CompletedBosses.Add(fourthChapter.BossId);
             QuestService.Instance.NotifyFinalBossDefeated();
-            bool endingUnlocksOnlyAfterFullCampaign =
+            bool endingUnlocksOnlyAfterAllRegionalBosses =
                 CampaignProgressionCatalog.GetSequentialCompletedCount(
                     QuestService.Instance.CompletedQuests,
                     WorldService.Instance.CompletedBosses) == CampaignProgressionCatalog.Count &&
                 WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
 
             return restoration && balance && containment &&
-                allChoicesButNoMainCampaign && fifthChapterStillRequired &&
-                endingUnlocksOnlyAfterFullCampaign;
+                allChoicesButNoMainCampaign && fourthRegionalBossStillRequired &&
+                endingUnlocksOnlyAfterAllRegionalBosses;
         }
         finally
         {
