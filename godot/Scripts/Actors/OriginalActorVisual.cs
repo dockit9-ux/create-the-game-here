@@ -18,6 +18,11 @@ public partial class OriginalActorVisual : Node3D
     public static int TeardownBoneAttachmentsStillValidAfterFree { get; private set; }
     public static int TeardownImportedNodesFreed { get; private set; }
     public static int TeardownImportedNodesStillValidAfterFree { get; private set; }
+    private static bool _teardownDiagnosticsEnabled;
+    private static readonly List<Node3D> PendingImportedRoots = new();
+    private static readonly List<Node> PendingImportedNodes = new();
+    private static readonly List<AnimationPlayer> PendingAnimationPlayers = new();
+    private static readonly List<BoneAttachment3D> PendingBoneAttachments = new();
 
     public static void ResetTeardownDiagnostics()
     {
@@ -30,6 +35,49 @@ public partial class OriginalActorVisual : Node3D
         TeardownBoneAttachmentsStillValidAfterFree = 0;
         TeardownImportedNodesFreed = 0;
         TeardownImportedNodesStillValidAfterFree = 0;
+        PendingImportedRoots.Clear();
+        PendingImportedNodes.Clear();
+        PendingAnimationPlayers.Clear();
+        PendingBoneAttachments.Clear();
+        _teardownDiagnosticsEnabled = true;
+    }
+
+    /// <summary>
+    /// Called by the headless runner only after queued scene deletion and renderer
+    /// frames have drained. It verifies native objects are truly gone rather than
+    /// counting a QueueFree request as a completed release.
+    /// </summary>
+    public static void VerifyTeardownAfterSceneFrames()
+    {
+        foreach (Node3D root in PendingImportedRoots)
+            if (GodotObject.IsInstanceValid(root))
+                TeardownRootsStillValidAfterFree++;
+
+        foreach (AnimationPlayer player in PendingAnimationPlayers)
+            if (GodotObject.IsInstanceValid(player))
+                TeardownAnimationPlayersStillValidAfterFree++;
+
+        foreach (BoneAttachment3D attachment in PendingBoneAttachments)
+        {
+            if (GodotObject.IsInstanceValid(attachment))
+                TeardownBoneAttachmentsStillValidAfterFree++;
+            else
+                TeardownBoneAttachmentsUnbound++;
+        }
+
+        foreach (Node node in PendingImportedNodes)
+        {
+            if (GodotObject.IsInstanceValid(node))
+                TeardownImportedNodesStillValidAfterFree++;
+            else
+                TeardownImportedNodesFreed++;
+        }
+
+        PendingImportedRoots.Clear();
+        PendingImportedNodes.Clear();
+        PendingAnimationPlayers.Clear();
+        PendingBoneAttachments.Clear();
+        _teardownDiagnosticsEnabled = false;
     }
 
     private readonly Dictionary<string, StringName> _clips =
@@ -272,13 +320,10 @@ public partial class OriginalActorVisual : Node3D
         Node3D? importedRoot = _importedRoot;
         if (importedRoot is not null && GodotObject.IsInstanceValid(importedRoot))
         {
-            // Snapshot the full imported hierarchy while it is still valid. FBX
-            // rigs may contain nested AnimationPlayers and BoneAttachments; stop
-            // every animation writer and clear all path caches before detaching
-            // the one imported root. Let Godot's normal recursive Node teardown
-            // run each child's EXIT_TREE notification and disconnect skeleton
-            // signals. Do not RemoveChild/Free descendants individually: doing
-            // so corrupts the parent child-name table for importer-owned trees.
+            // FBX rigs can contain nested AnimationPlayers and BoneAttachments.
+            // Stop every animation writer and clear every path cache while the
+            // hierarchy is still attached. Do not detach/free imported descendants
+            // manually: Godot must run their normal EXIT_TREE and renderer teardown.
             Node[] importedNodes = FindDescendants<Node>(importedRoot).ToArray();
             AnimationPlayer[] animationPlayers =
                 importedNodes.OfType<AnimationPlayer>().ToArray();
@@ -294,44 +339,23 @@ public partial class OriginalActorVisual : Node3D
                 player.ClearCaches();
             }
 
-            TeardownBoneAttachmentsObserved += attachments.Length;
-            bool wasQueued = importedRoot.IsQueuedForDeletion();
-            if (wasQueued)
-                TeardownRootsAlreadyQueued++;
-
-            TeardownRootFreeAttempts++;
-            Node? parent = importedRoot.GetParent();
-            if (parent is not null)
-                parent.RemoveChild(importedRoot);
-
-            // Free the imported FBX root exactly once. Its native recursive
-            // destructor owns all child nodes, meshes, skeletons and attachment
-            // exit notifications; shared ResourceLoader materials/textures are
-            // left intact for other actors and future region loads.
-            importedRoot.Free();
-
-            if (GodotObject.IsInstanceValid(importedRoot))
-                TeardownRootsStillValidAfterFree++;
-
-            foreach (AnimationPlayer player in animationPlayers)
-                if (GodotObject.IsInstanceValid(player))
-                    TeardownAnimationPlayersStillValidAfterFree++;
-
-            foreach (BoneAttachment3D attachment in attachments)
+            if (_teardownDiagnosticsEnabled)
             {
-                if (!GodotObject.IsInstanceValid(attachment))
-                    TeardownBoneAttachmentsUnbound++;
-                else
-                    TeardownBoneAttachmentsStillValidAfterFree++;
+                TeardownRootFreeAttempts++;
+                if (importedRoot.IsQueuedForDeletion())
+                    TeardownRootsAlreadyQueued++;
+                TeardownBoneAttachmentsObserved += attachments.Length;
+                PendingImportedRoots.Add(importedRoot);
+                PendingImportedNodes.AddRange(importedNodes);
+                PendingAnimationPlayers.AddRange(animationPlayers);
+                PendingBoneAttachments.AddRange(attachments);
             }
 
-            foreach (Node node in importedNodes)
-            {
-                if (GodotObject.IsInstanceValid(node))
-                    TeardownImportedNodesStillValidAfterFree++;
-                else
-                    TeardownImportedNodesFreed++;
-            }
+            // Queue deletion on the attached root. The host actor/fixture remains
+            // the owner; Godot drains the imported hierarchy, skeleton signals,
+            // meshes and shared materials through the normal SceneTree lifecycle.
+            if (!importedRoot.IsQueuedForDeletion())
+                importedRoot.QueueFree();
         }
 
         _clips.Clear();
