@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.World;
 
 public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 {
-    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate }
+    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate, RunePedestal }
 
     [Export] public InteractableKind Kind { get; set; } = InteractableKind.Shrine;
     [Export] public string Identifier { get; set; } = "";
@@ -23,6 +23,11 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     [Export(PropertyHint.Range, "30,180,1")] public float DoorSwingDegrees { get; set; } = 94f;
     [Export(PropertyHint.Range, "0.1,4,0.05")] public float DoorOpenDuration { get; set; } = 1.1f;
     [Export] public string BonusItemId { get; set; } = "";
+    [Export] public string RunePuzzleId { get; set; } = "";
+    [Export] public int RuneSequenceIndex { get; set; }
+    [Export] public int RuneSequenceLength { get; set; }
+    [Export] public string RequiredRunePuzzleId { get; set; } = "";
+    [Export] public int RequiredRuneCount { get; set; }
     [Export] public int BonusItemQuantity { get; set; } = 0;
     [Export] public float HealingReward { get; set; } = 10f;
     [Export] public float EnergyReward { get; set; } = 15f;
@@ -70,6 +75,11 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             if (_cacheOpened)
                 SetDisabledState();
         }
+        else if (Kind == InteractableKind.RunePedestal &&
+                 WorldPersistentState.Instance.IsMechanismActivated(Identifier))
+        {
+            ApplyRunePedestalState();
+        }
         else if (Kind == InteractableKind.LockedDoor && WorldPersistentState.Instance.IsDoorOpened(Identifier))
             ApplyOpenDoorState();
         else if (Kind == InteractableKind.Resource && PersistentWorldDrop &&
@@ -115,6 +125,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 GameCatalog.MapLocations.Any(location =>
                     location.Id == Identifier && location.Kind == MapLocationKind.Shrine),
             InteractableKind.Chest => !_cacheOpened && CanAcceptChestRewards(),
+            InteractableKind.RunePedestal => !WorldPersistentState.Instance.IsMechanismActivated(Identifier) &&
+                RuneSequenceLength >= 2 &&
+                GetRuneSequenceProgress(RunePuzzleId, RuneSequenceLength) < RuneSequenceLength,
             InteractableKind.Resource => CanAcceptResource(),
             InteractableKind.Campfire => NeedsCampfireRest(),
             InteractableKind.LockedDoor => !_doorOpening &&
@@ -144,9 +157,13 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 english ? "Open fast-travel map" : "افتح خريطة السفر السريع",
             InteractableKind.Shrine => english ? "Discover ancient shrine" : "اكتشف المزار القديم",
             InteractableKind.Chest when _cacheOpened => "",
+            InteractableKind.Chest when !AreRequiredRunesCompleted() =>
+                GetRequiredRunePrompt(english),
             InteractableKind.Chest when !CanAcceptChestRewards() =>
                 english ? "Inventory full — make room first" : "الحقيبة ممتلئة — أفرغ مساحة أولاً",
             InteractableKind.Chest => english ? "Open treasure cache" : "افتح الصندوق",
+            InteractableKind.RunePedestal when WorldPersistentState.Instance.IsMechanismActivated(Identifier) => "",
+            InteractableKind.RunePedestal => GetRunePrompt(english),
             InteractableKind.Resource when _resourceDepleted => english ? "Resource is regrowing..." : "المورد ينمو من جديد...",
             InteractableKind.Resource when !CanAcceptResource() => english ? "Inventory is full" : "الحقيبة ممتلئة",
             InteractableKind.Resource => english
@@ -228,6 +245,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         {
             InteractableKind.Shrine => UseShrine(player),
             InteractableKind.Chest => OpenCache(),
+            InteractableKind.RunePedestal => ActivateRunePedestal(),
             InteractableKind.Resource => GatherResource(),
             InteractableKind.Campfire => RestAtCampfire(),
             InteractableKind.LockedDoor => OpenLockedDoor(),
@@ -245,6 +263,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             string cue = Kind switch
             {
                 InteractableKind.Chest => "chest_open",
+                InteractableKind.RunePedestal => "discovery",
                 InteractableKind.Shrine => "discovery",
                 InteractableKind.Shopkeeper or InteractableKind.CraftingStation => "ui_confirm",
                 InteractableKind.RegionGate => "discovery",
@@ -286,7 +305,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         int currencyReward,
         string? bonusItemId = null,
         int bonusItemCount = 0,
-        bool startsOpened = false)
+        bool startsOpened = false,
+        string? requiredRunePuzzleId = null,
+        int requiredRuneCount = 0)
     {
         Identifier = stableId?.Trim() ?? "";
         ItemId = rewardItemId ?? "";
@@ -294,6 +315,10 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         CurrencyReward = Math.Max(0, currencyReward);
         BonusItemId = bonusItemId ?? "";
         BonusItemQuantity = Math.Max(0, bonusItemCount);
+        RequiredRunePuzzleId = requiredRunePuzzleId?.Trim() ?? "";
+        RequiredRuneCount = string.IsNullOrWhiteSpace(RequiredRunePuzzleId)
+            ? 0
+            : Math.Clamp(requiredRuneCount, 2, 4);
         StartsOpened = startsOpened;
         _cacheOpened = StartsOpened ||
             (WorldPersistentState.Instance is not null &&
@@ -301,6 +326,111 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
              WorldPersistentState.Instance.IsCacheOpened(Identifier));
         if (_cacheOpened && IsInsideTree())
             SetDisabledState();
+    }
+
+    /// <summary>Configures one ordered, persistent rune pedestal in an authored interior.</summary>
+    public void ConfigureRunePedestal(string puzzleId, int sequenceIndex, int sequenceLength)
+    {
+        RunePuzzleId = puzzleId?.Trim() ?? "";
+        RuneSequenceLength = Math.Clamp(sequenceLength, 2, 4);
+        RuneSequenceIndex = Math.Clamp(sequenceIndex, 0, RuneSequenceLength - 1);
+        Identifier = BuildRuneMechanismId(RunePuzzleId, RuneSequenceIndex);
+    }
+
+    private static string BuildRuneMechanismId(string puzzleId, int sequenceIndex) =>
+        $"{puzzleId.Trim()}.step.{Math.Max(0, sequenceIndex)}";
+
+    /// <summary>Returns only the contiguous prefix of activated steps.</summary>
+    public static int GetRuneSequenceProgress(
+        IEnumerable<string>? activatedMechanisms,
+        string puzzleId,
+        int runeCount)
+    {
+        if (string.IsNullOrWhiteSpace(puzzleId) || runeCount <= 0 || activatedMechanisms is null)
+            return 0;
+
+        HashSet<string> activated = activatedMechanisms as HashSet<string> ??
+            activatedMechanisms.ToHashSet(StringComparer.Ordinal);
+        int progress = 0;
+        while (progress < runeCount &&
+               activated.Contains(BuildRuneMechanismId(puzzleId, progress)))
+            progress++;
+        return progress;
+    }
+
+    private int GetRuneSequenceProgress(string puzzleId, int runeCount) =>
+        GetRuneSequenceProgress(
+            WorldPersistentState.Instance.ActivatedMechanismIds,
+            puzzleId,
+            runeCount);
+
+    private bool AreRequiredRunesCompleted() =>
+        string.IsNullOrWhiteSpace(RequiredRunePuzzleId) || RequiredRuneCount <= 0 ||
+        GetRuneSequenceProgress(RequiredRunePuzzleId, RequiredRuneCount) >= RequiredRuneCount;
+
+    private string GetRequiredRunePrompt(bool english) =>
+        english
+            ? "Chest sealed — complete the ancient rune sequence"
+            : "الصندوق مختوم — أكمل تسلسل الأحجار القديمة";
+
+    private string GetRunePrompt(bool english)
+    {
+        int progress = GetRuneSequenceProgress(RunePuzzleId, RuneSequenceLength);
+        if (RuneSequenceIndex != progress)
+            return english
+                ? "This rune is dormant — activate the previous rune first"
+                : "هذا الرمز خامل — فعّل الرمز السابق أولاً";
+
+        return english
+            ? $"Activate ancient rune {RuneSequenceIndex + 1}/{RuneSequenceLength}"
+            : $"فعّل الرمز القديم {RuneSequenceIndex + 1}/{RuneSequenceLength}";
+    }
+
+    private bool ActivateRunePedestal()
+    {
+        if (string.IsNullOrWhiteSpace(RunePuzzleId) || RuneSequenceLength < 2 ||
+            WorldPersistentState.Instance.IsMechanismActivated(Identifier))
+            return false;
+
+        int progress = GetRuneSequenceProgress(RunePuzzleId, RuneSequenceLength);
+        if (RuneSequenceIndex != progress)
+        {
+            if (IsInsideTree() && AudioManager.Instance is not null &&
+                GodotObject.IsInstanceValid(AudioManager.Instance))
+            {
+                AudioManager.Instance.PlaySpatialCue(
+                    "boss_telegraph", GlobalPosition + Vector3.Up, .45f, maxDistance: 22f);
+            }
+            return false;
+        }
+
+        if (!WorldPersistentState.Instance.MarkMechanismActivated(Identifier))
+            return false;
+
+        ApplyRunePedestalState();
+        WorldService.Instance.RecordMechanismActivated();
+        QuestSignalBus.Publish("world.rune_sequence_step", 1);
+        if (GetRuneSequenceProgress(RunePuzzleId, RuneSequenceLength) >= RuneSequenceLength)
+            QuestSignalBus.Publish("world.rune_sequence_completed", 1);
+
+        if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+            GD.PushWarning($"Rune sequence '{RunePuzzleId}' advanced, but the checkpoint could not be written.");
+        return true;
+    }
+
+    private void ApplyRunePedestalState()
+    {
+        CollisionShape3D? interactionShape = GetNodeOrNull<CollisionShape3D>("RuneInteractionShape");
+        if (interactionShape is not null)
+            interactionShape.Disabled = true;
+
+        MeshInstance3D? glow = GetNodeOrNull<MeshInstance3D>("RuneGlow");
+        if (glow?.MaterialOverride is StandardMaterial3D material)
+        {
+            StandardMaterial3D activeMaterial = material.Duplicate() as StandardMaterial3D ?? material;
+            activeMaterial.EmissionEnergyMultiplier = 2.4f;
+            glow.MaterialOverride = activeMaterial;
+        }
     }
 
     /// <summary>Unity ResourceNodeInteractable.Configure equivalent.</summary>
@@ -436,7 +566,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 
     private bool OpenCache()
     {
-        if (_cacheOpened || !CanAcceptChestRewards())
+        if (_cacheOpened || !AreRequiredRunesCompleted() || !CanAcceptChestRewards())
             return false;
 
         InventoryService inventory = InventoryService.Instance;
@@ -464,8 +594,14 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         // Commit persistent world state only after every configured reward is delivered.
         WorldPersistentState.Instance.MarkCacheOpened(Identifier);
         _cacheOpened = true;
+        if (primaryQuantity > 0)
+            QuestService.Instance.RecordItemAcquired(primaryId, primaryQuantity);
         if (bonusQuantity > 0)
-            QuestService.Instance.AddProgressBySignal("world.item_acquired." + bonusId, bonusQuantity);
+        {
+            // RecordItemAcquired persists the same "world.item_acquired." + bonusId signal
+            // used by the archive story gate, while normalizing IDs in one shared path.
+            QuestService.Instance.RecordItemAcquired(bonusId, bonusQuantity);
+        }
         WorldService.Instance.RecordTreasureOpened();
         CacheOpened?.Invoke();
         PlayTreasureChestOpenPresentation();
@@ -495,6 +631,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         }
 
         WorldService.Instance.RecordResourceGathered(id, quantity);
+        QuestService.Instance.RecordItemAcquired(id, quantity);
         if (!string.IsNullOrWhiteSpace(AdditionalQuestSignalId))
             QuestService.Instance.AddProgressBySignal(AdditionalQuestSignalId, quantity);
         return true;

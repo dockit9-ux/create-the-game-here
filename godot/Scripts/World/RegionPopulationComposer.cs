@@ -131,64 +131,79 @@ public static class RegionPopulationComposer
             if (!npc.HasOriginalActorVisual)
                 return Fail($"NPC '{spec.NpcId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
 
-            // Each villager receives a small authored patrol around their actual
-            // village/camp position, plus a compact night route near their home.
-            // A stable ID-derived phase prevents all NPCs following the same path.
+            if (!NpcRoutineCatalog.TryGet(spec.NpcId, out NpcRoutineProfile? routineProfile) ||
+                routineProfile is null)
+                return Fail($"Missing authored four-period routine for NPC '{spec.NpcId}'.",
+                    created, out summary, out failure);
+
+            Vector3 home = npc.GlobalPosition;
             float routePhase = (float)(spec.NpcId.Sum(character => (int)character) % 360) *
                 Mathf.Pi / 180f;
             string npcRole = GameCatalog.NpcById.TryGetValue(
                 spec.NpcId, out NpcDefinition? npcDefinition)
                 ? npcDefinition.Role
-                : "villager";
-            Vector3 home = npc.GlobalPosition;
+                : routineProfile.RoleId;
+
             const float morningRadius = 1.55f;
-            const float eveningRadius = 2.35f;
-            const float nightRadius = .22f;
             const float workRadius = .68f;
+            const float eveningRadius = 2.35f;
+            Vector3 workCenter = home + ResolveWorkOffset(npcRole, routePhase) * .18f;
 
             Vector3 RoutePoint(Vector3 center, float radius, float angle) =>
                 center + new Vector3(
                     Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
 
-            Vector3 workCenter = home + ResolveWorkOffset(npcRole, routePhase);
+            IEnumerable<Vector3> WorldRoute(IEnumerable<Vector3> offsets) =>
+                offsets.Select(offset => home + offset);
+
+            IEnumerable<Vector3> BlendRouteWithAnchor(
+                IEnumerable<Vector3> offsets,
+                Func<int, Vector3> anchor,
+                float weight)
+            {
+                int index = 0;
+                foreach (Vector3 point in WorldRoute(offsets))
+                    yield return point.Lerp(anchor(index++), weight);
+            }
+
+            IEnumerable<Vector3> WorkRoute() =>
+                BlendRouteWithAnchor(
+                    routineProfile.DayOffsets,
+                    index => RoutePoint(workCenter, workRadius,
+                        routePhase + index * Mathf.Tau / Math.Max(2, routineProfile.DayOffsets.Length)),
+                    .14f);
+
+            IEnumerable<Vector3> DawnRoute() =>
+                BlendRouteWithAnchor(
+                    routineProfile.DawnOffsets,
+                    index => RoutePoint(home, morningRadius,
+                        routePhase + index * Mathf.Tau / Math.Max(2, routineProfile.DawnOffsets.Length)),
+                    .12f);
+
+            IEnumerable<Vector3> EveningRoute() =>
+                BlendRouteWithAnchor(
+                    routineProfile.EveningOffsets,
+                    index => RoutePoint(home, eveningRadius,
+                        routePhase + index * Mathf.Tau / Math.Max(2, routineProfile.EveningOffsets.Length)),
+                    .12f);
+
             var routine = new AmbientVillagerWanderBehaviour
             {
                 Name = "AmbientRoutine_" + spec.NpcId.Replace('.', '_'),
-                MoveSpeed = spec.NpcId.Contains("nabil", StringComparison.Ordinal) ? .46f : .58f,
-                TurnSpeedDegrees = 250f,
-                PauseAtWaypointSeconds = 1.15f,
-                WorkPauseAtWaypointSeconds = 5.5f,
-                ArrivalDistance = .24f,
-                NightStartHour = 20f,
-                NightEndHour = 6f
+                MoveSpeed = routineProfile.MoveSpeed,
+                TurnSpeedDegrees = routineProfile.TurnSpeedDegrees,
+                PauseAtWaypointSeconds = routineProfile.PauseAtWaypointSeconds,
+                ArrivalDistance = .22f
             };
             npc.AddChild(routine);
             routine.Configure(
-                [
-                    RoutePoint(home, morningRadius, routePhase),
-                    RoutePoint(home, morningRadius, routePhase + Mathf.Tau / 3f),
-                    RoutePoint(home, morningRadius, routePhase + Mathf.Tau * 2f / 3f)
-                ],
-                speed: routine.MoveSpeed,
-                rotationSpeed: 250f,
-                pauseSeconds: 1.15f,
-                nightRoute:
-                [
-                    RoutePoint(home, nightRadius, routePhase),
-                    RoutePoint(home, nightRadius, routePhase + Mathf.Pi)
-                ],
-                workRoute:
-                [
-                    RoutePoint(workCenter, workRadius, routePhase),
-                    RoutePoint(workCenter, workRadius, routePhase + Mathf.Tau / 3f),
-                    RoutePoint(workCenter, workRadius, routePhase + Mathf.Tau * 2f / 3f)
-                ],
-                eveningRoute:
-                [
-                    RoutePoint(home, eveningRadius, routePhase + .45f),
-                    RoutePoint(home, eveningRadius, routePhase + Mathf.Tau / 3f + .45f),
-                    RoutePoint(home, eveningRadius, routePhase + Mathf.Tau * 2f / 3f + .45f)
-                ]);
+                workRoute: WorkRoute(),
+                speed: routineProfile.MoveSpeed,
+                rotationSpeed: routineProfile.TurnSpeedDegrees,
+                pauseSeconds: routineProfile.PauseAtWaypointSeconds,
+                nightRoute: WorldRoute(routineProfile.NightOffsets),
+                eveningRoute: EveningRoute(),
+                dawnRoute: DawnRoute());
             npcCount++;
         }
 
@@ -225,6 +240,19 @@ public static class RegionPopulationComposer
             created.Add(merchant);
             if (!merchant.HasOriginalActorVisual)
                 return Fail($"Shopkeeper '{spec.MerchantId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
+
+            if (!MerchantRoutineCatalog.TryGet(spec.MerchantId, out MerchantRoutineProfile? merchantRoutineProfile) ||
+                merchantRoutineProfile is null ||
+                !string.Equals(merchantRoutineProfile.RoleId, spec.RoleId, StringComparison.Ordinal))
+                return Fail($"Missing authored four-period merchant routine for '{spec.MerchantId}'.",
+                    created, out summary, out failure);
+
+            var merchantRoutine = new AmbientMerchantRoutineBehaviour
+            {
+                Name = "MerchantRoutine_" + spec.MerchantId.Replace('.', '_')
+            };
+            merchantRoutine.Configure(merchantRoutineProfile);
+            merchant.AddChild(merchantRoutine);
             shopkeeperCount++;
         }
 

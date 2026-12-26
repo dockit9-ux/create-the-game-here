@@ -81,6 +81,10 @@ public static class RegionalInteriorTreasureCacheComposer
             GameCatalog.Regions.ToArray(), region => region.Id == profile.RegionId));
         string bonusItem = GetBonusItemId(profile.Name);
         int bonusQuantity = GetBonusItemQuantity(profile.Name);
+        int runeStepCount = GetRuneStepCount(profile.Name);
+        string runePuzzleId = runeStepCount >= 2
+            ? $"rune.interior.{profile.RegionId}.{roomToken}"
+            : "";
 
         Color woodColor;
         Color metalColor;
@@ -148,7 +152,9 @@ public static class RegionalInteriorTreasureCacheComposer
             rewardQuantity,
             55 + regionTier * 25,
             bonusItem,
-            bonusQuantity);
+            bonusQuantity,
+            requiredRunePuzzleId: runePuzzleId,
+            requiredRuneCount: runeStepCount);
         cache.AddToGroup("world_interior_treasure_cache");
         cache.SetMeta("eotr_interior_id", profile.Name);
         cache.AddChild(new CollisionShape3D
@@ -190,6 +196,9 @@ public static class RegionalInteriorTreasureCacheComposer
         AddBox(cache, "ChestRiftSigil",
             new Vector3(.12f, .12f, .07f), new Vector3(0f, .63f, .56f), sigil);
 
+        if (runeStepCount >= 2)
+            AttachRunePedestals(artRoot, profile, runePuzzleId, runeStepCount, sigil, iron);
+
         for (int rivet = 0; rivet < 4; rivet++)
         {
             float side = rivet % 2 == 0 ? -1f : 1f;
@@ -203,6 +212,107 @@ public static class RegionalInteriorTreasureCacheComposer
         // the static collision is included as an obstacle on the floor plan.
         artRoot.AddChild(cache);
         GD.Print($"[EOTR][INTERIOR] Persistent cache '{stableId}' attached to {profile.Name}.");
+    }
+
+    /// <summary>
+    /// Cave, dungeon and secret interiors receive a persistent ordered rune route.
+    /// Ordinary houses keep their chest without an unnecessary puzzle.
+    /// </summary>
+    public static int GetRuneStepCount(string? interiorName)
+    {
+        string name = interiorName ?? "";
+        if (name.Contains("AshenArchive", StringComparison.Ordinal) ||
+            name.Contains("VoidVault", StringComparison.Ordinal) ||
+            name.Contains("HollowKeepThroneHall", StringComparison.Ordinal) ||
+            name.Contains("DrownedChapel", StringComparison.Ordinal))
+            return 4;
+
+        if (name.Contains("ObsidianMine", StringComparison.Ordinal) ||
+            name.Contains("AshenForge", StringComparison.Ordinal) ||
+            name.Contains("BlueglassCavern", StringComparison.Ordinal) ||
+            name.Contains("RootboundCavern", StringComparison.Ordinal) ||
+            name.Contains("SunkenFerry", StringComparison.Ordinal) ||
+            name.Contains("WindwardMonastery", StringComparison.Ordinal) ||
+            name.Contains("OuterOssuary", StringComparison.Ordinal))
+            return 3;
+
+        if (name.Contains("FallenWatchtower", StringComparison.Ordinal) ||
+            name.Contains("OuterWatch", StringComparison.Ordinal) ||
+            name.Contains("ObservatoryShelter", StringComparison.Ordinal))
+            return 2;
+
+        return 0;
+    }
+
+    private static void AttachRunePedestals(
+        Node3D artRoot,
+        RegionalInteriorCacheProfile profile,
+        string puzzleId,
+        int count,
+        StandardMaterial3D runeMaterial,
+        StandardMaterial3D baseMaterial)
+    {
+        float centerZ = -profile.SourceY;
+        for (int index = 0; index < count; index++)
+        {
+            float progress = count <= 1 ? 0f : index / (float)(count - 1);
+            float zOffset = Mathf.Lerp(-profile.Depth * .22f, profile.Depth * .22f, progress);
+            float xOffset = -profile.Width * .29f +
+                MathF.Sin(index * .9f) * profile.Width * .035f;
+
+            var pedestal = new WorldInteractable
+            {
+                Name = $"RunePedestal_{profile.Name}_{index + 1}",
+                Kind = WorldInteractable.InteractableKind.RunePedestal,
+                Position = new Vector3(profile.X + xOffset, profile.FloorY, centerZ + zOffset),
+                CollisionMask = 0
+            };
+            pedestal.ConfigureRunePedestal(puzzleId, index, count);
+            pedestal.SetMeta("eotr_interior_id", profile.Name);
+            pedestal.SetMeta("eotr_rune_sequence_index", index);
+            pedestal.AddToGroup("world_interior_rune_pedestal");
+
+            pedestal.AddChild(new CollisionShape3D
+            {
+                Name = "RuneInteractionShape",
+                Position = new Vector3(0f, .55f, 0f),
+                Shape = new CylinderShape3D { Radius = .62f, Height = 1.35f }
+            });
+
+            pedestal.AddChild(new MeshInstance3D
+            {
+                Name = "RuneStone",
+                Position = new Vector3(0f, .32f, 0f),
+                Mesh = new CylinderMesh
+                {
+                    TopRadius = .34f,
+                    BottomRadius = .46f,
+                    Height = .64f,
+                    RadialSegments = 8
+                },
+                MaterialOverride = baseMaterial,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.On
+            });
+
+            pedestal.AddChild(new MeshInstance3D
+            {
+                Name = "RuneGlow",
+                Position = new Vector3(0f, .72f, 0f),
+                Mesh = new CylinderMesh
+                {
+                    TopRadius = .22f,
+                    BottomRadius = .22f,
+                    Height = .035f,
+                    RadialSegments = 12
+                },
+                MaterialOverride = runeMaterial,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            });
+
+            artRoot.AddChild(pedestal);
+        }
+
+        GD.Print($"[EOTR][INTERIOR] Rune puzzle '{puzzleId}' composed with {count} ordered pedestals.");
     }
 
     private static void AddBox(

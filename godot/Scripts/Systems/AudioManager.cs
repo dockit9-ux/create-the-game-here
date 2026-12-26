@@ -74,6 +74,30 @@ public partial class AudioManager : Node
     private static readonly int[] NamesEndingProgression = [0, 3, 1, 2];
     private static readonly int[] RiftEndingProgression = [0, 1, 3, 0];
 
+    // Sixteen-step original melodic phrases (two bars of eighth notes).
+    // -1 is a deliberate breath/rest; all intervals stay inside the score's
+    // minor-pentatonic/modal palette so each region can transpose the theme.
+    private static readonly int[] MenuMotif =
+        [-1, 12, -1, 15, -1, 17, 15, -1, 12, -1, 10, -1, 7, 10, 12, -1];
+    private static readonly int[] OpeningMotif =
+        [12, -1, 15, 17, 19, -1, 17, 15, 12, -1, 10, 12, 15, -1, 17, -1];
+    private static readonly int[] ExploreMotif =
+        [12, -1, 15, -1, 17, 15, 12, -1, 10, -1, 12, 15, 17, -1, 15, -1];
+    private static readonly int[] DialogueMotif =
+        [-1, -1, 12, -1, 15, -1, 17, 15, -1, 12, -1, 10, -1, 7, 10, -1];
+    private static readonly int[] CombatMotif =
+        [12, 15, 17, 19, 17, 15, 12, 10, 12, 15, 17, 22, 19, 17, 15, 12];
+    private static readonly int[] BossMotif =
+        [0, -1, 3, 5, -1, 7, 5, 3, 0, -1, 10, 7, -1, 5, 3, -1];
+    private static readonly int[] TransformationMotif =
+        [0, 3, 7, 10, 12, 15, 19, 22, 24, 22, 19, 15, 12, 10, 7, 3];
+    private static readonly int[] EndingSealMotif =
+        [12, -1, 15, 17, -1, 15, 12, -1, 10, -1, 7, 10, 12, -1, 15, -1];
+    private static readonly int[] EndingNamesMotif =
+        [-1, 12, 15, -1, 17, 19, 17, -1, 15, 12, -1, 10, 12, 15, -1, 17];
+    private static readonly int[] EndingRiftMotif =
+        [0, 3, 7, 12, 15, 19, 22, 24, 22, 19, 15, 12, 10, 7, 3, 0];
+
     public static AudioManager Instance { get; private set; } = null!;
 
     private readonly Dictionary<string, float[]> _cueSamples = new(StringComparer.Ordinal);
@@ -101,6 +125,8 @@ public partial class AudioManager : Node
     private ScoreState _scoreState = ScoreState.Menu;
     private ScoreState _stateBeforeTransformation = ScoreState.Explore;
     private ScoreState _stateBeforeCombat = ScoreState.Explore;
+    private ScoreState _stateBeforeCampaignEnding = ScoreState.Explore;
+    private bool _campaignEndingActive;
     private string _regionId = "verdant_reach";
     private string _weatherId = "clear";
     private double _musicClock;
@@ -617,6 +643,50 @@ public partial class AudioManager : Node
             SetMusicState(state, 2.8f);
     }
 
+    /// <summary>Starts the dedicated adaptive-score state for the selected epilogue route.</summary>
+    public void BeginCampaignEnding(CampaignEndingRoute route)
+    {
+        string state = route switch
+        {
+            CampaignEndingRoute.Restoration => "ending_seal",
+            CampaignEndingRoute.Balance => "ending_names",
+            CampaignEndingRoute.Containment => "ending_rift",
+            _ => ""
+        };
+        if (string.IsNullOrEmpty(state))
+            return;
+
+        if (!_campaignEndingActive)
+        {
+            _stateBeforeCampaignEnding = _scoreState is
+                ScoreState.EndingSeal or ScoreState.EndingNames or ScoreState.EndingRift
+                    ? ScoreState.Explore
+                    : _scoreState;
+            _campaignEndingActive = true;
+        }
+        SetMusicState(state, 2.4f);
+    }
+
+    /// <summary>Returns to the prior gameplay score after the epilogue viewport is released.</summary>
+    public void EndCampaignEnding()
+    {
+        if (!_campaignEndingActive)
+            return;
+
+        _campaignEndingActive = false;
+        string state = _stateBeforeCampaignEnding switch
+        {
+            ScoreState.Menu => "menu",
+            ScoreState.Opening => "opening",
+            ScoreState.Dialogue => "dialogue",
+            ScoreState.Combat => "combat",
+            ScoreState.Boss => "boss",
+            ScoreState.Transformation => "transformation",
+            _ => "explore"
+        };
+        SetMusicState(state, 2.2f);
+    }
+
     /// <summary>Plays the one-time, original synthesized stinger for a newly committed ending.</summary>
     public bool PlayCampaignEndingStinger(string endingId)
     {
@@ -854,6 +924,52 @@ public partial class AudioManager : Node
                 .24 * Math.Sin(2.0 * Math.PI * arpFrequency * 2.01 * time);
             left += arp * arpGain;
             right += arp * arpGain * .84;
+
+            // Independent authored lead motifs give the adaptive score a
+            // memorable theme instead of relying on arpeggios alone.
+            int[] melody = _scoreState switch
+            {
+                ScoreState.Menu => MenuMotif,
+                ScoreState.Opening => OpeningMotif,
+                ScoreState.Dialogue => DialogueMotif,
+                ScoreState.Combat => CombatMotif,
+                ScoreState.Boss => BossMotif,
+                ScoreState.Transformation => TransformationMotif,
+                ScoreState.EndingSeal => EndingSealMotif,
+                ScoreState.EndingNames => EndingNamesMotif,
+                ScoreState.EndingRift => EndingRiftMotif,
+                _ => ExploreMotif
+            };
+            int melodyInterval = melody[step & 15];
+            if (melodyInterval >= 0)
+            {
+                int melodyMidi = chordRoot + melodyInterval + 12;
+                float melodyFrequency = MidiFrequency(melodyMidi);
+                float vibrato = 1f + .0022f * Mathf.Sin((float)time * 32.672f);
+                double melodyPhase = 2.0 * Math.PI * melodyFrequency * vibrato * time;
+                double melodyWave =
+                    Math.Sin(melodyPhase) +
+                    .28 * Math.Sin(melodyPhase * 2.0) +
+                    .075 * Math.Sin(melodyPhase * 3.0);
+                float attack = Mathf.Min(1f, stepPhase * 22f);
+                float release = Mathf.Exp(-3.5f * stepPhase);
+                float melodyGain = _scoreState switch
+                {
+                    ScoreState.Menu => .010f,
+                    ScoreState.Opening => .020f,
+                    ScoreState.Dialogue => .008f,
+                    ScoreState.Combat => .021f,
+                    ScoreState.Boss => .024f,
+                    ScoreState.Transformation => .034f,
+                    ScoreState.EndingSeal => .017f,
+                    ScoreState.EndingNames => .015f,
+                    ScoreState.EndingRift => .028f,
+                    _ => .014f
+                } * attack * release;
+                float melodyPan = .09f * Mathf.Sin((float)time * .21f);
+                left += melodyWave * melodyGain * (1f - melodyPan);
+                right += melodyWave * melodyGain * (1f + melodyPan);
+            }
 
             float bassFrequency = MidiFrequency(rootMidi - 12 + (beat & 1) * 7);
             float bassEnvelope = .72f + .28f * Mathf.Exp(-beatPhase * 4.5f);

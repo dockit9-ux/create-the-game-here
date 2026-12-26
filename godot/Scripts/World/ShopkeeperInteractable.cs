@@ -19,6 +19,7 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
 
     private OriginalActorVisual? _visual;
     private bool _talking;
+    private bool _navigationRoutineManaged;
     private string _ambientRoutineClip = "Idle";
     private uint _streamCollisionLayer;
     private uint _streamCollisionMask;
@@ -48,6 +49,12 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
     }
 
     public Vector3 StreamWorldPosition => GlobalPosition;
+    public bool IsAmbientRoutinePaused =>
+        _talking ||
+        ShopService.Instance.IsOpen ||
+        CraftingService.Instance.IsOpen ||
+        GetTree().Paused ||
+        !IsActiveRegion;
     public bool KeepStreamActive => _talking || ShopService.Instance.IsOpen;
 
     public void SetStreamingState(bool visible, bool simulationEnabled)
@@ -154,6 +161,26 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
         }
     }
 
+    public bool SetAmbientRoutineAnimation(string requestedClip)
+    {
+        if (IsAmbientRoutinePaused || _visual is null ||
+            !GodotObject.IsInstanceValid(_visual) || !_visual.IsLoaded)
+            return false;
+
+        string clip = !string.IsNullOrWhiteSpace(requestedClip) && _visual.HasClip(requestedClip)
+            ? requestedClip
+            : "Idle";
+        if (!_visual.HasClip(clip))
+            return false;
+
+        _visual.SetTalking(clip is "Talk" or "Trade" or "Present_Goods");
+        SetAmbientRoutineClip(clip);
+        return true;
+    }
+
+    public void SetNavigationRoutineManaged(bool managed) =>
+        _navigationRoutineManaged = managed;
+
     private void SetAmbientRoutineClip(string clip, bool restart = false)
     {
         if (_visual is null || !GodotObject.IsInstanceValid(_visual) ||
@@ -166,6 +193,7 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             return;
 
         _ambientRoutineClip = clip;
+        _visual.SetTalking(clip is "Talk" or "Trade" or "Present_Goods");
         _visual.Play(clip, restart);
     }
 
@@ -211,7 +239,8 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             return;
         }
 
-        if (GetTree().Paused || delta <= 0 || !IsActiveRegion ||
+        if (_navigationRoutineManaged ||
+            GetTree().Paused || delta <= 0 || !IsActiveRegion ||
             _visual is null || !GodotObject.IsInstanceValid(_visual) || !_visual.IsLoaded)
             return;
 

@@ -45,9 +45,11 @@ public partial class TestRunner : Node
             "regional_world_activities_compose_into_all_five_biomes_with_weather_gated_village_events");
 
         Check(
-            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(5f) == AmbientRoutinePhase.Night &&
-            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(6f) == AmbientRoutinePhase.Morning &&
-            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(9f) == AmbientRoutinePhase.Work &&
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(4.99f) == AmbientRoutinePhase.Night &&
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(5f) == AmbientRoutinePhase.Morning &&
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(7.99f) == AmbientRoutinePhase.Morning &&
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(8f) == AmbientRoutinePhase.Work &&
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(16.99f) == AmbientRoutinePhase.Work &&
             AmbientVillagerWanderBehaviour.ResolvePhaseForHour(17f) == AmbientRoutinePhase.Evening &&
             AmbientVillagerWanderBehaviour.ResolvePhaseForHour(20f) == AmbientRoutinePhase.Night &&
             AmbientVillagerWanderBehaviour.ResolvePhaseForHour(24f) == AmbientRoutinePhase.Night,
@@ -65,8 +67,8 @@ public partial class TestRunner : Node
 
         var noCampaignQuests = new HashSet<string>(StringComparer.Ordinal);
         var noCampaignBosses = new HashSet<string>(StringComparer.Ordinal);
-        CampaignChapterDefinition firstChapter = CampaignProgressionCatalog.Chapters[0];
-        CampaignChapterDefinition secondChapter = CampaignProgressionCatalog.Chapters[1];
+        EchoesOfTheRift.Core.CampaignChapterDefinition firstChapter = CampaignProgressionCatalog.Chapters[0];
+        EchoesOfTheRift.Core.CampaignChapterDefinition secondChapter = CampaignProgressionCatalog.Chapters[1];
         var firstQuestOnly = new HashSet<string>([firstChapter.QuestId], StringComparer.Ordinal);
         var firstBossOnly = new HashSet<string>([firstChapter.BossId], StringComparer.Ordinal);
         var firstChapterCompleteQuests = new HashSet<string>([firstChapter.QuestId], StringComparer.Ordinal);
@@ -1256,6 +1258,18 @@ public partial class TestRunner : Node
             QuestService.Instance.CompletedQuests.Contains(vaultQuestId) &&
             !QuestService.Instance.ActiveQuests.ContainsKey(vaultQuestId);
 
+        GD.Print(
+            "[EOTR][STORY_GATE_TEST] " +
+            $"questAccepted={vaultQuestAccepted}; originalAssets={gateUsesOriginalBlenderAssets}; " +
+            $"sealed={vaultStartsSealed}; archiveRewardProfile={archiveChestGrantsSealKey}; " +
+            $"nonCitadelNoGate={nonCitadelHasNoStoryGate}; cacheOpened={archiveKeyCacheOpened}; " +
+            $"keyCount={InventoryService.Instance.Count("item.vault_seal_key")}; " +
+            $"keySignal={QuestService.Instance.SignalHistory.GetValueOrDefault("world.item_acquired.item.vault_seal_key")}; " +
+            $"questWaits={vaultQuestWaitsForTheGate}; gateCanOpen={vaultGate?.CanInteract(null!) ?? false}; " +
+            $"gateOpened={gateOpensWithStoryKey}; doorSaved={vaultDoorStateSaved}; " +
+            $"doorRestored={vaultDoorRestoreIsOpen}; questAfterDoor={citadelQuestCompletesOnlyAfterDoorOpens}; " +
+            $"legacyBackfill={legacyVaultBackfillUsesOnlyUnambiguousSavedEvidence}; " +
+            $"legacyResourceCompletion={legacyVaultQuestCompletesAfterRegionResourceEvidence}.");
         InventoryService.Instance.Restore(vaultDoorInventoryBefore);
         WorldPersistentState.Instance.Restore(vaultDoorWorldBefore);
         WorldService.Instance.Restore(vaultQuestWorldBefore);
@@ -1553,9 +1567,37 @@ public partial class TestRunner : Node
                     routines[0].HasCompleteDailySchedule &&
                     actor.HasAmbientWorkAnimation;
             });
-            bool everyMerchantHasDailyActivityClip = spawnedShopkeepers.All(
-                actor => actor.AmbientRoutineClip == "Idle" &&
-                    actor.HasActiveAmbientRoutineClip);
+            bool everyMerchantHasDailyActivityClip = spawnedShopkeepers.All(actor =>
+            {
+                if (!MerchantRoutineCatalog.TryGet(
+                    actor.MerchantId, out MerchantRoutineProfile? profile) || profile is null)
+                    return false;
+                AmbientMerchantRoutineBehaviour[] routines =
+                    FindDescendants<AmbientMerchantRoutineBehaviour>(actor).ToArray();
+                NpcRoutinePeriod period = AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(
+                    WorldService.Instance.WorldTimeHours);
+                return routines.Length == 1 &&
+                    routines[0].HasFourPeriodRoutes &&
+                    actor.AmbientRoutineClip == MerchantRoutineCatalog.GetAmbientAnimation(profile, period) &&
+                    actor.HasActiveAmbientRoutineClip;
+            });
+
+            string npcRoutineDiagnostic = string.Join("; ", spawnedNpcs.Select(actor =>
+            {
+                AmbientVillagerWanderBehaviour[] routines =
+                    FindDescendants<AmbientVillagerWanderBehaviour>(actor).ToArray();
+                return $"{actor.NpcId}: routines={routines.Length}, complete={(routines.Length == 1 && routines[0].HasCompleteDailySchedule)}, " +
+                    $"workClip={actor.HasAmbientWorkAnimation}, workPoints={(routines.FirstOrDefault()?.WorkWaypoints.Count ?? 0)}, " +
+                    $"dawn={(routines.FirstOrDefault()?.DawnWaypoints.Count ?? 0)}, " +
+                    $"evening={(routines.FirstOrDefault()?.EveningWaypoints.Count ?? 0)}, " +
+                    $"night={(routines.FirstOrDefault()?.NightWaypoints.Count ?? 0)}";
+            }));
+            string merchantRoutineDiagnostic = string.Join("; ", spawnedShopkeepers.Select(actor =>
+                $"{actor.MerchantId}: clip={actor.AmbientRoutineClip}, active={actor.HasActiveAmbientRoutineClip}, " +
+                $"routineCount={FindDescendants<AmbientMerchantRoutineBehaviour>(actor).Count()}"));
+
+            if (!everyNpcHasDailySchedule || !everyMerchantHasDailyActivityClip)
+                GD.PushWarning($"[EOTR][POPULATION_TEST] {region.Id} NPCs: {npcRoutineDiagnostic}; merchants: {merchantRoutineDiagnostic}");
 
             Check(populationMatches && everyActorUsesOriginalRig && everyMerchantHasShopAnimations &&
                 everyNpcHasDailySchedule && everyMerchantHasDailyActivityClip,

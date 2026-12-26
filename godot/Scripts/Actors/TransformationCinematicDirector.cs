@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Core;
 
 namespace EchoesOfTheRift.Actors;
 
@@ -29,8 +30,17 @@ public partial class TransformationCinematicDirector : Node
     private float _originalCameraFov;
     private Node3D? _effectRoot;
     private Tween? _timeline;
+    private Tween? _subtitleTimeline;
+    private CanvasLayer? _subtitleLayer;
+    private PanelContainer? _subtitlePanel;
+    private Label? _subtitleSpeaker;
+    private Label? _subtitleText;
+    private TransformationSubtitleLine? _activeSubtitleLine;
     private Action? _onReveal;
+    private Action? _onExit;
     private Action? _onFinished;
+    private Action<string>? _playFacialExpression;
+    private float _exitDuration = .78f;
     private bool _running;
     private bool _revealed;
 
@@ -39,30 +49,32 @@ public partial class TransformationCinematicDirector : Node
 
     public static FormCinematicProfile GetProfile(string formId)
     {
-        return formId switch
+        HeroPresentationProfile identity = HeroPresentationProfiles.Get(formId);
+        string canonicalForm = identity.FormId;
+        return canonicalForm switch
         {
             "wildheart_ascension" => new(
-                formId,
-                new Color(1f, .27f, .055f, 1f),
-                new Color(1f, .73f, .16f, 1f),
+                canonicalForm,
+                identity.PrimaryAccent,
+                identity.SecondaryAccent,
                 -1.48f, 56f, 9.4f, 3.4f, 64, .82f,
                 "Cinematic_Transform_WildheartAscension", "Finisher_Wildheart", "Transform_End"),
             "astral_ascendant" => new(
-                formId,
-                new Color(.22f, .58f, 1f, 1f),
-                new Color(.76f, .42f, 1f, 1f),
+                canonicalForm,
+                identity.PrimaryAccent,
+                identity.SecondaryAccent,
                 1.92f, 51f, 10.2f, 3.8f, 72, .94f,
                 "Cinematic_Transform_AstralAscendant", "Technique_CelestialSpear", "Transform_End"),
             "rift_sovereign" => new(
-                formId,
-                new Color(.82f, .12f, 1f, 1f),
-                new Color(.18f, .88f, 1f, 1f),
+                canonicalForm,
+                identity.PrimaryAccent,
+                identity.SecondaryAccent,
                 2.55f, 47f, 12.5f, 4.8f, 88, 1.08f,
                 "Cinematic_Transform_RiftSovereign", "Ultimate_VoidImpact", "Transform_End"),
             _ => new(
-                "rift_awakening",
-                new Color(.035f, .88f, .88f, 1f),
-                new Color(.18f, .48f, 1f, 1f),
+                canonicalForm,
+                identity.PrimaryAccent,
+                identity.SecondaryAccent,
                 1.18f, 59f, 8.1f, 2.8f, 52, .72f,
                 "Cinematic_Transform_RiftAwakening", "Technique_RiftBlast", "Transform_End")
         };
@@ -97,7 +109,10 @@ public partial class TransformationCinematicDirector : Node
         Camera3D camera,
         string formId,
         Action revealForm,
-        Action finish)
+        Action finish,
+        Action? beginExit = null,
+        float exitDurationSeconds = .78f,
+        Action<string>? playFacialExpression = null)
     {
         ArgumentNullException.ThrowIfNull(cameraPivot);
         ArgumentNullException.ThrowIfNull(camera);
@@ -113,12 +128,16 @@ public partial class TransformationCinematicDirector : Node
         _originalCameraRotation = cameraPivot.Rotation;
         _originalCameraFov = camera.Fov;
         _onReveal = revealForm;
+        _onExit = beginExit;
         _onFinished = finish;
+        _playFacialExpression = playFacialExpression;
+        _exitDuration = Mathf.Clamp(exitDurationSeconds, .35f, 1.8f);
         _running = true;
         _revealed = false;
         ActiveFormId = profile.FormId;
 
         BuildEnergyPresentation(profile);
+        BuildSubtitlePresentation(profile);
         RunCameraAndEnergyChoreography(profile);
     }
 
@@ -293,6 +312,181 @@ public partial class TransformationCinematicDirector : Node
         return particles;
     }
 
+private void BuildSubtitlePresentation(FormCinematicProfile profile)
+    {
+        if (!TransformationDialogueCatalog.Validate(out string failure))
+        {
+            GD.PushError("[EOTR][CINEMATIC] Transformation subtitle catalog rejected: " + failure);
+            return;
+        }
+
+        _subtitleLayer = new CanvasLayer
+        {
+            Name = "TransformationSubtitleLayer",
+            Layer = 80,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        AddChild(_subtitleLayer);
+
+        var root = new Control
+        {
+            Name = "TransformationSubtitleSafeArea",
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _subtitleLayer.AddChild(root);
+
+        _subtitlePanel = new PanelContainer
+        {
+            Name = "TransformationSubtitlePanel",
+            AnchorLeft = .10f,
+            AnchorRight = .90f,
+            AnchorTop = .785f,
+            AnchorBottom = .955f,
+            Modulate = new Color(1f, 1f, 1f, 0f),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        var panelStyle = new StyleBoxFlat
+        {
+            BgColor = new Color(.012f, .025f, .055f, .91f),
+            BorderColor = new Color(profile.Aura.R, profile.Aura.G, profile.Aura.B, .82f)
+        };
+        panelStyle.SetBorderWidthAll(1);
+        panelStyle.SetCornerRadiusAll(12);
+        panelStyle.ContentMarginLeft = 18;
+        panelStyle.ContentMarginRight = 18;
+        panelStyle.ContentMarginTop = 8;
+        panelStyle.ContentMarginBottom = 8;
+        _subtitlePanel.AddThemeStyleboxOverride("panel", panelStyle);
+        root.AddChild(_subtitlePanel);
+
+        var column = new VBoxContainer
+        {
+            Name = "TransformationSubtitleStack",
+            Alignment = BoxContainer.AlignmentMode.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        column.AddThemeConstantOverride("separation", 3);
+        _subtitlePanel.AddChild(column);
+
+        _subtitleSpeaker = new Label
+        {
+            Name = "TransformationSubtitleSpeaker",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _subtitleSpeaker.AddThemeFontSizeOverride("font_size", 15);
+        _subtitleSpeaker.AddThemeColorOverride("font_color", profile.Aura.Lightened(.18f));
+        column.AddChild(_subtitleSpeaker);
+
+        _subtitleText = new Label
+        {
+            Name = "TransformationSubtitleLine",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _subtitleText.AddThemeFontSizeOverride("font_size", 19);
+        _subtitleText.AddThemeColorOverride("font_color", new Color(.96f, .98f, 1f));
+        column.AddChild(_subtitleText);
+
+        LocaleService.Instance.LanguageChanged += OnSubtitleLanguageChanged;
+        LocaleService.Instance.ApplyDirection(root);
+        PlaySubtitleSequence(profile);
+    }
+
+private void PlaySubtitleSequence(FormCinematicProfile profile)
+    {
+        if (_subtitlePanel is null)
+            return;
+
+        IReadOnlyList<TransformationSubtitleLine> lines =
+            TransformationDialogueCatalog.GetLines(profile.FormId);
+        _subtitleTimeline = CreateTween().BindNode(this);
+        float elapsed = 0f;
+
+        for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++)
+        {
+            TransformationSubtitleLine line = lines[lineIndex];
+            string facialExpression = ResolveSubtitleFacialExpression(profile.FormId, lineIndex);
+            float gap = Math.Max(0f, line.StartSeconds - elapsed);
+            if (gap > .01f)
+                _subtitleTimeline.TweenInterval(gap);
+
+            _subtitleTimeline.TweenCallback(Callable.From(() => SetSubtitleLine(line, facialExpression)));
+            _subtitleTimeline.TweenProperty(
+                _subtitlePanel, new NodePath("modulate:a"), 1f, .16f)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.Out);
+            _subtitleTimeline.TweenInterval(line.HoldSeconds);
+            _subtitleTimeline.TweenProperty(
+                _subtitlePanel, new NodePath("modulate:a"), 0f, .18f)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.In);
+            elapsed = line.StartSeconds + line.HoldSeconds + .34f;
+        }
+
+        _subtitleTimeline.TweenCallback(Callable.From(() => ClearSubtitleOverlay(stopTimeline: false)));
+    }
+
+private void SetSubtitleLine(TransformationSubtitleLine line, string facialExpression)
+    {
+        _activeSubtitleLine = line;
+        OnSubtitleLanguageChanged();
+        if (!string.IsNullOrEmpty(facialExpression))
+            _playFacialExpression?.Invoke(facialExpression);
+    }
+
+    private static string ResolveSubtitleFacialExpression(string formId, int lineIndex) =>
+        (formId, lineIndex) switch
+        {
+            ("rift_awakening", 0) => "Facial_Surprise",
+            ("wildheart_ascension", 1) => "Facial_Surprise",
+            ("astral_ascendant", 0) => "Facial_Surprise",
+            ("rift_sovereign", 1) => "Facial_Anger",
+            ("rift_sovereign", 2) => "Facial_Anger",
+            _ => ""
+        };
+
+private void OnSubtitleLanguageChanged()
+    {
+        if (_activeSubtitleLine is not TransformationSubtitleLine line ||
+            _subtitleSpeaker is null || _subtitleText is null ||
+            !GodotObject.IsInstanceValid(_subtitleSpeaker) ||
+            !GodotObject.IsInstanceValid(_subtitleText))
+            return;
+
+        bool english = !LocaleService.Instance.IsRtl;
+        _subtitleSpeaker.Text = english ? line.SpeakerEnglish : line.SpeakerArabic;
+        _subtitleText.Text = english ? line.TextEnglish : line.TextArabic;
+        if (_subtitlePanel is not null && GodotObject.IsInstanceValid(_subtitlePanel))
+            LocaleService.Instance.ApplyDirection(_subtitlePanel);
+    }
+
+private void ClearSubtitleOverlay(bool stopTimeline = true)
+    {
+        if (stopTimeline && _subtitleTimeline is not null && _subtitleTimeline.IsRunning())
+            _subtitleTimeline.Kill();
+        _subtitleTimeline = null;
+        _activeSubtitleLine = null;
+
+        if (LocaleService.Instance is not null &&
+            GodotObject.IsInstanceValid(LocaleService.Instance))
+            LocaleService.Instance.LanguageChanged -= OnSubtitleLanguageChanged;
+
+        if (_subtitleLayer is not null && GodotObject.IsInstanceValid(_subtitleLayer))
+            _subtitleLayer.QueueFree();
+        _subtitleLayer = null;
+        _subtitlePanel = null;
+        _subtitleSpeaker = null;
+        _subtitleText = null;
+        _playFacialExpression = null;
+    }
+
     private void RunCameraAndEnergyChoreography(FormCinematicProfile profile)
     {
         if (_effectRoot is null || _cameraPivot is null || _camera is null)
@@ -335,11 +529,16 @@ public partial class TransformationCinematicDirector : Node
         _timeline.TweenProperty(light, new NodePath("light_energy"), 0f, 1.04f);
 
         _timeline.Chain().TweenInterval(.38f);
+        // The original imported exit animation begins while the camera returns
+        // home. The owner keeps the action lock until this final beat completes.
+        _timeline.TweenCallback(Callable.From(() => _onExit?.Invoke()));
         _timeline.SetParallel(true)
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.InOut);
-        _timeline.TweenProperty(_cameraPivot, new NodePath("rotation"), _originalCameraRotation, .78f);
-        _timeline.TweenProperty(_camera, new NodePath("fov"), _originalCameraFov, .78f);
+        _timeline.TweenProperty(
+            _cameraPivot, new NodePath("rotation"), _originalCameraRotation, _exitDuration);
+        _timeline.TweenProperty(
+            _camera, new NodePath("fov"), _originalCameraFov, _exitDuration);
         _timeline.Chain().TweenCallback(Callable.From(Complete));
     }
 
@@ -353,6 +552,7 @@ public partial class TransformationCinematicDirector : Node
 
     private void Complete()
     {
+        ClearSubtitleOverlay();
         if (!_running)
             return;
 
@@ -361,6 +561,7 @@ public partial class TransformationCinematicDirector : Node
         ClearEffect();
         _running = false;
         _onReveal = null;
+        _onExit = null;
         _onFinished = null;
         ActiveFormId = "";
         finish?.Invoke();
@@ -368,6 +569,7 @@ public partial class TransformationCinematicDirector : Node
 
     private void CancelAndRestore()
     {
+        ClearSubtitleOverlay();
         if (_timeline is not null && _timeline.IsRunning())
             _timeline.Kill();
         RestoreCamera();

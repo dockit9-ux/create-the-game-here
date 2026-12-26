@@ -127,12 +127,19 @@ public partial class WorldService : Node
             RegionSceneCatalog.HasOriginalAssets(id);
     }
 
-    public bool EnterRegion(string regionId)
+    public bool CanEnterRegion(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
         RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(item => item.Id == id);
-        if (region is null || !HasOriginalEnvironment(id) ||
-            GameState.Instance.Level < region.UnlockLevel)
+        return region is not null &&
+            HasOriginalEnvironment(id) &&
+            GameState.Instance.Level >= region.UnlockLevel;
+    }
+
+    public bool EnterRegion(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        if (!CanEnterRegion(id))
             return false;
 
         if (id == GameState.Instance.CurrentRegion)
