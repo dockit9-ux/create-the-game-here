@@ -1,6 +1,20 @@
 # ECHOES OF THE RIFT — Godot acceptance tracker
 
-Updated: 2026-12-25. Active production branch: `feature/aaa-interiors-five-region-production`. The changes described here are committed to this isolated production branch and are not merged into the stable `main` branch.
+Updated: 2026-12-26. Active production branch: `feature/aaa-interiors-five-region-production`. PR #8 integration is merged into this isolated production branch and is not merged into stable `main`.
+
+## Latest verified integration — seven production gaps connected and headless-tested (2026-12-26)
+
+- Integration PR [#8](https://github.com/dockit9-ux/create-the-game-here/pull/8) was merged into `feature/aaa-interiors-five-region-production` at merge commit `0cf8a786e829e6e3078023ae385bece9cd20dbbc` on 2026-12-26. This is **not** a merge to stable `main`.
+- The integration connects the newer authored five-region interiors, cache/rune puzzle and navigation-floor work with the campaign decision/ending system, region gates, four hero-form presentation/cinematics, facial/gaze/blink and hand/foot IK, rigged enemy/boss actors, NPC/merchant daily routines, branching dialogue, adaptive procedural score, synthesized original SFX and the LightmapGI preparation assistant.
+- Latest integration-head source validation [run #51924296970](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51924296970) passed Godot 4.8 Mono/.NET 10 compilation, complete headless resource import and the no-APK guard. Repository Quality Gate [run #51924296948](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51924296948) also passed.
+- The source-validation job passed **516 Python repository/regression tests** and built `godot/EchoesOfTheRift.sln` successfully.
+- The same run verified **98 additive regional FBX sources**, including the 64 streamed spatial chunks and Willowhaven Elder Hall. Actor import policy accepted 33 rigged actors (10 enemies, 5 bosses, 13 NPCs and 5 merchants); each hero form imported with 33 bones, 44 clips and six skinned weapon meshes.
+- Godot runtime suite: **345 gameplay/save assertions passed / 0 failed**. This includes region navigation/path queries, all five region composition checks, NPC daily schedule transitions, campaign decisions/endings, archive key and persistent door restore, facial dialogue, transformation presentation, weapon/boss impact feedback, audio channels and IK modifier checks.
+- Static-lighting preparation verified **105 static-environment FBX import sidecars** with `StaticLightmaps`, UV2 generation enabled and retained import settings. All five region scenes reported valid UV2 and zero invalid UV2 arrays. This is strictly **bake preparation**: no editor-generated `LightmapGIData` bake or final baked-light visual approval is claimed.
+- Shutdown diagnostics remain open: the latest headless run emitted detached-node `get_path` errors and reported **1,500 resources still in use at exit**. The gameplay assertions passed, but zero-leak/resource-lifecycle acceptance has not passed.
+- The workflow explicitly produced **no APK**. The following remain release blockers: actual LightmapGI bakes and visual review for all five regions; close-up artist approval of hero/enemy/boss art and animation; recorded/licensed Arabic/English voice-over and final authored/licensed soundtrack (the current procedural score and synthesized cues are not those deliverables); complete start-to-finish campaign playthrough; complete Unity runtime/editor/test parity; Arabic shaping on a physical device; Realme X2 Pro / Android 11 FPS, frame-time, memory, thermal, battery and stability measurements; zero-leak cleanup; and final Android packaging.
+- `Documentation/GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`. No release gate has been changed to passed merely because source tests are green.
+
 
 ## Verified CI evidence
 
