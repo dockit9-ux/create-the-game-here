@@ -4700,26 +4700,56 @@ public partial class TestRunner : Node
     private static bool TestPersistedBakedLightmapData(string resourcePath)
     {
         PackedScene? packed = ResourceLoader.Load<PackedScene>(resourcePath);
-        if (packed is null || !packed.CanInstantiate())
+        if (packed is null)
+        {
+            GD.PushError($"[EOTR][LIGHTMAP_BAKE_ACCEPT] scene={resourcePath}; reason=PackedScene load returned null.");
             return false;
+        }
+        if (!packed.CanInstantiate())
+        {
+            packed.Dispose();
+            GD.PushError($"[EOTR][LIGHTMAP_BAKE_ACCEPT] scene={resourcePath}; reason=PackedScene cannot instantiate.");
+            return false;
+        }
 
         Node instance = InstantiateAndRelease(packed);
         try
         {
             LightmapGI[] lightmaps = FindDescendants<LightmapGI>(instance).ToArray();
-            if (lightmaps.Length != 1 || lightmaps[0].LightData is not LightmapGIData data)
-                return false;
-
-            string dataPath = data.ResourcePath;
-            bool ready = data.GetUserCount() > 0 && data.LightmapTextures.Count > 0 &&
-                dataPath.EndsWith(".lmbake", StringComparison.OrdinalIgnoreCase) &&
-                Godot.FileAccess.FileExists(dataPath) &&
-                Godot.FileAccess.GetFileAsBytes(dataPath).Length > 0;
-            if (!ready)
+            if (lightmaps.Length != 1)
+            {
                 GD.PushError(
                     $"[EOTR][LIGHTMAP_BAKE_ACCEPT] scene={resourcePath}; " +
-                    $"users={data.GetUserCount()}; atlases={data.LightmapTextures.Count}; " +
-                    $"path={dataPath}; file={Godot.FileAccess.FileExists(dataPath)}.");
+                    $"reason=expected exactly one LightmapGI node; found={lightmaps.Length}.");
+                return false;
+            }
+            if (lightmaps[0].LightData is not LightmapGIData data)
+            {
+                GD.PushError(
+                    $"[EOTR][LIGHTMAP_BAKE_ACCEPT] scene={resourcePath}; " +
+                    $"reason=LightmapGI.LightData is not LightmapGIData; " +
+                    $"type={lightmaps[0].LightData?.GetType().Name ?? "null"}.");
+                return false;
+            }
+
+            string dataPath = data.ResourcePath;
+            int users = data.GetUserCount();
+            int atlasCount = data.LightmapTextures.Count;
+            bool fileExists = !string.IsNullOrWhiteSpace(dataPath) &&
+                Godot.FileAccess.FileExists(dataPath);
+            long dataBytes = fileExists ? Godot.FileAccess.GetFileAsBytes(dataPath).Length : 0;
+            bool correctExtension = dataPath.EndsWith(".lmbake", StringComparison.OrdinalIgnoreCase);
+            bool ready = users > 0 && atlasCount > 0 && correctExtension &&
+                fileExists && dataBytes > 0;
+            if (!ready)
+                GD.PushError(
+                    $"[EOTR][LIGHTMAP_BAKE_ACCEPT] scene={resourcePath}; reason=invalid saved bake data; " +
+                    $"users={users}; atlases={atlasCount}; path={dataPath}; " +
+                    $"lmbake={correctExtension}; file={fileExists}; bytes={dataBytes}.");
+            else
+                GD.Print(
+                    $"[EOTR][LIGHTMAP_BAKE_ACCEPT] scene={resourcePath}; status=accepted; " +
+                    $"users={users}; atlases={atlasCount}; bytes={dataBytes}; path={dataPath}.");
             return ready;
         }
         finally
