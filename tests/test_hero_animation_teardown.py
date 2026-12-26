@@ -129,8 +129,9 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("_scenes.Clear()", pool)
         self.assertIn("_snapshots.Clear()", pool)
         self.assertIn("ClearForShutdown();", pool)
-        self.assertIn('pool.ForgetPoolKey("tests/old-lease-safe")', runner)
-        self.assertIn('pool.ForgetPoolKey("tests/pool-lease")', runner)
+        self.assertIn('const string poolKey = "tests/old-lease-safe"', runner)
+        self.assertIn('const string poolKey = "tests/pool-lease"', runner)
+        self.assertEqual(runner.count("pool.ForgetPoolKey(poolKey)"), 2)
         self.assertIn("RuntimeObjectPool.Instance.ClearForShutdown()", runner)
         self.assertIn("pooledInstancesReleased={pooledInstancesReleased}", runner)
 
