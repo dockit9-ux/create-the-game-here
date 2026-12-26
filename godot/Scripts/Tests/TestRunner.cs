@@ -1258,6 +1258,18 @@ public partial class TestRunner : Node
             QuestService.Instance.CompletedQuests.Contains(vaultQuestId) &&
             !QuestService.Instance.ActiveQuests.ContainsKey(vaultQuestId);
 
+        GD.Print(
+            "[EOTR][STORY_GATE_TEST] " +
+            $"questAccepted={vaultQuestAccepted}; originalAssets={gateUsesOriginalBlenderAssets}; " +
+            $"sealed={vaultStartsSealed}; archiveRewardProfile={archiveChestGrantsSealKey}; " +
+            $"nonCitadelNoGate={nonCitadelHasNoStoryGate}; cacheOpened={archiveKeyCacheOpened}; " +
+            $"keyCount={InventoryService.Instance.Count("item.vault_seal_key")}; " +
+            $"keySignal={QuestService.Instance.SignalHistory.GetValueOrDefault("world.item_acquired.item.vault_seal_key")}; " +
+            $"questWaits={vaultQuestWaitsForTheGate}; gateCanOpen={vaultGate?.CanInteract(null!) ?? false}; " +
+            $"gateOpened={gateOpensWithStoryKey}; doorSaved={vaultDoorStateSaved}; " +
+            $"doorRestored={vaultDoorRestoreIsOpen}; questAfterDoor={citadelQuestCompletesOnlyAfterDoorOpens}; " +
+            $"legacyBackfill={legacyVaultBackfillUsesOnlyUnambiguousSavedEvidence}; " +
+            $"legacyResourceCompletion={legacyVaultQuestCompletesAfterRegionResourceEvidence}.");
         InventoryService.Instance.Restore(vaultDoorInventoryBefore);
         WorldPersistentState.Instance.Restore(vaultDoorWorldBefore);
         WorldService.Instance.Restore(vaultQuestWorldBefore);
