@@ -1,7 +1,18 @@
 # ECHOES OF THE RIFT — Original master-prompt parity for Godot
 
-Updated: 2026-12-25. Active migration branch: `feature/aaa-main-campaign-five-region-arc`. All prior work and original Unity/Blender sources remain preserved; the current changes are on this feature branch and are not merged to `main`.
+Updated: 2026-12-26. Active migration branch: `feature/aaa-interiors-five-region-production`. PR #8's seven-gap integration is merged into this production branch; stable `main` remains untouched. All prior work and original Unity/Blender sources remain preserved.
 Requirement source: the owner's uploaded ECHOES_OF_THE_RIFT.txt, sections 1–31 and the final Arabic/English creative vision.
+
+## Latest seven-gap integration evidence — 2026-12-26
+
+- Active production branch is `feature/aaa-interiors-five-region-production`; integration PR [#8](https://github.com/dockit9-ux/create-the-game-here/pull/8) is merged at `0cf8a786e829e6e3078023ae385bece9cd20dbbc`. Stable `main` remains untouched.
+- Latest integration-head source validation [run #51924296970](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51924296970) passed Godot 4.8 Mono/.NET 10 compilation, 98 additive regional FBX source checks, full headless resource import and 345 Godot gameplay/save assertions / 0 failures. Repository Quality Gate [run #51924296948](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51924296948) passed.
+- Integrated production systems include: four hero-form presentations and transformation cinematics; imported face/gaze/blink and hand/foot IK; all five regional story decisions, save-backed consequences, region gates and ending routes; interior rune puzzles, treasure caches and persistent story gates; original enemy/boss rigs, branching bilingual NPC dialogue and daily NPC/merchant routines; adaptive procedural score, synthesized original SFX and dialogue audio channel; five-region mobile lighting/weather profiles and LightmapGI preparation.
+- These are integrated systems, not universal final acceptance. The four hero FBXs passed import policy (33 bones, 44 clips and six skinned weapon meshes each); 33 enemy/boss/NPC/merchant actor FBXs passed their rig import policies. Artist close-up review and live device animation/visual approval remain open.
+- LightmapGI preparation is verified, not baked: 105 static-environment FBX import sidecars use StaticLightmaps and UV2 generation; all five region scenes report valid UV2. No `LightmapGIData` editor bake or final baked-light visual approval is claimed.
+- Original synthesized cues and adaptive procedural music are not recorded human Arabic/English voice acting or a finished authored/licensed soundtrack. Those deliverables and the final audio mix remain open.
+- The same source-parity validator reports 86 Unity runtime modules (1 accepted, 19 ported awaiting engine verification, 66 partial), 9 Unity editor tools (0 accepted, 8 awaiting verification, 1 partial), and 7 Unity test files (0 accepted, 0 awaiting verification, 7 partial). Source parity is not complete.
+- Headless shutdown still reports detached-node `get_path` errors and 1,500 resources in use. Zero-leak cleanup, complete start-to-finish campaign playthrough, Realme X2 Pro / Android 11 frame-time/FPS/memory/thermal/battery/touch acceptance, physical Arabic shaping review and final Android packaging remain pending. No APK was exported; `GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`.
 
 ## Governing decision: preserve the game scope, migrate the engine
 
