@@ -981,7 +981,9 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("CommitExclusiveImportedForm", player)
         self.assertIn("CountVisibleImportedForms", player)
         self.assertIn('childName is "BodyMesh" or "Head"', player)
-        self.assertIn("RestoreBaseVisual() => ApplyFormVisual", player)
+        self.assertIn("RestoreBaseVisual() => ApplyBaseVisual()", player)
+        self.assertIn("ApplyBaseVisual()", player)
+        self.assertIn("ApplyFormVisual(string formId)", player)
         self.assertIn("current visual is preserved", player)
         for check in (
             "unity_active_attack_window_accepts_entering_targets_deduplicates_colliders_and_resets_per_swing",
