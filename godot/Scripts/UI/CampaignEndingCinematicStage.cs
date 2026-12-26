@@ -348,10 +348,18 @@ public partial class CampaignEndingCinematicStage : Control
 
         PackedScene? packed = ResourceLoader.Load<PackedScene>(
             resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
-        Node? instance = packed?.Instantiate();
+        Node? instance = null;
+        try
+        {
+            instance = packed?.Instantiate();
+        }
+        finally
+        {
+            packed?.Dispose();
+        }
         if (instance is not Node3D root)
         {
-            instance?.Free();
+            instance?.QueueFree();
             GD.PushError("[EOTR][ENDING_STAGE] Original FBX root is not Node3D: " + resourcePath);
             return null;
         }
