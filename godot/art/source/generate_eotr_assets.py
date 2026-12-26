@@ -23,6 +23,8 @@ from mathutils import Vector
 
 
 PINNED_BLENDER = (5, 2, 5)
+# These are the four unlockable transformations. The base protagonist is a
+# separate production asset and is deliberately not part of this gameplay catalogue.
 FORM_SPECS = (
     ("RiftAwakening", "EOTR_Hero_RiftAwakening", (0.035, 0.10, 0.16, 1.0),
      (0.03, 0.88, 0.78, 1.0), (0.10, 0.48, 0.55, 1.0), "TEAL"),
@@ -32,6 +34,13 @@ FORM_SPECS = (
      (0.42, 0.67, 1.0, 1.0), (0.80, 0.90, 1.0, 1.0), "ASTRAL"),
     ("RiftSovereign", "EOTR_Hero_RiftSovereign", (0.045, 0.025, 0.085, 1.0),
      (0.72, 0.11, 0.94, 1.0), (0.92, 0.58, 1.0, 1.0), "VOID"),
+)
+BASE_HERO_SPEC = (
+    "Base", "EOTR_Hero_Base",
+    (0.095, 0.115, 0.145, 1.0),
+    (0.16, 0.31, 0.46, 1.0),
+    (0.58, 0.62, 0.68, 1.0),
+    "WARDEN",
 )
 
 
@@ -962,17 +971,30 @@ def create_hero_actions(rig, form_name):
               "LeftUpperArm": (66, 0, -18), "RightUpperArm": (66, 0, 18)})])
 
     finisher_name = {
+        "Base": "Technique_BaseCounter",
         "WildheartAscension": "Finisher_Wildheart",
         "AstralAscendant": "Technique_CelestialSpear",
         "RiftSovereign": "Ultimate_VoidImpact",
         "RiftAwakening": "Technique_RiftBlast",
     }[form_name]
-    add_action(rig, finisher_name, [
-        (1, {"Chest": (-12, 0, 0), "RightUpperArm": (28, 0, 54),
-             "LeftUpperArm": (28, 0, -54)}),
-        (9, {"Chest": (18, 0, 0), "RightUpperArm": (-35, 0, -35),
-             "LeftUpperArm": (-35, 0, 35)}),
-        (18, neutral)])
+    if form_name == "Base":
+        add_action(rig, finisher_name, [
+            (1, {"Hips": (-5, 0, 0), "Chest": (-9, -12, 0),
+                 "RightUpperArm": (18, -8, 44), "RightLowerArm": (-25, 0, 16),
+                 "LeftUpperArm": (12, 0, -20)}),
+            (7, {"Hips": (7, 0, 0), "Chest": (13, 18, 0),
+                 "RightUpperArm": (-30, 12, -72), "RightLowerArm": (-18, 0, -22),
+                 "LeftUpperArm": (-18, 0, 26)}),
+            (13, {"Chest": (3, 0, 0), "RightUpperArm": (-5, 0, -12),
+                  "RightLowerArm": (-4, 0, 0), "LeftUpperArm": (0, 0, 0)}),
+            (20, neutral)])
+    else:
+        add_action(rig, finisher_name, [
+            (1, {"Chest": (-12, 0, 0), "RightUpperArm": (28, 0, 54),
+                 "LeftUpperArm": (28, 0, -54)}),
+            (9, {"Chest": (18, 0, 0), "RightUpperArm": (-35, 0, -35),
+                 "LeftUpperArm": (-35, 0, 35)}),
+            (18, neutral)])
 
     # Facial performances are authored as real bone animation clips, not UI-only
     # expressions. They are imported into the same AnimationPlayer as locomotion.
@@ -1005,8 +1027,11 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     body_mat = make_material(object_name + "_Body", base_color, 0.18, 0.48)
     armour_mat = make_material(object_name + "_Armour", metal_color, 0.78, 0.28)
     dark_mat = make_material(object_name + "_DarkMetal", (0.025, 0.035, 0.055, 1), 0.83, 0.3)
+    # The base protagonist uses restrained metal/enamel accents, never the
+    # emissive transformation aura shared by the four unlocked forms.
+    aura_strength = 0.04 if form_name == "Base" else 3.2
     aura_mat = make_material(object_name + "_Energy", aura_color, 0.42, 0.2,
-                             aura_color, 3.2)
+                             aura_color, aura_strength)
     trim_mat = make_material(object_name + "_Trim", (0.82, 0.66, 0.34, 1), 0.78, 0.25)
     cloth_color = (
         base_color[0] * .58 + metal_color[0] * .16,
@@ -1018,13 +1043,16 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     leather_mat = make_material(object_name + "_Leather", (.035, .026, .021, 1), .08, .86)
     enamel_mat = make_material(
         object_name + "_Armour_Enamel", metal_color, .52, .24,
-        aura_color, .32)
+        aura_color, .025 if form_name == "Base" else .32)
     eye_white_mat = make_material(object_name + "_EyeSclera", (0.88, 0.94, 1.0, 1), 0.02, 0.22)
-    iris_mat = make_material(object_name + "_EyeIris", aura_color, 0.36, 0.24, aura_color, 0.7)
+    iris_mat = make_material(
+        object_name + "_EyeIris", aura_color, 0.36, 0.24,
+        aura_color, .08 if form_name == "Base" else .7)
     pupil_mat = make_material(object_name + "_EyePupil", (0.006, 0.012, 0.022, 1), 0.08, 0.16)
     glint_mat = make_material(object_name + "_EyeGlint", (1.0, 1.0, 1.0, 1), 0.0, 0.12,
                               (0.8, 0.92, 1.0, 1), 0.8)
     hair_palettes = {
+        "Base": ((0.018, 0.022, 0.030, 1), (0.34, 0.42, 0.52, 1)),
         "RiftAwakening": ((0.008, 0.032, 0.043, 1), (0.035, 0.42, 0.43, 1)),
         "WildheartAscension": ((0.034, 0.026, 0.014, 1), (0.27, 0.52, 0.12, 1)),
         "AstralAscendant": ((0.014, 0.028, 0.075, 1), (0.38, 0.62, 0.96, 1)),
@@ -1209,9 +1237,14 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     hair_piece("Hair_TempleClip_R", (0.176, -0.080, 2.236),
                (0.021, 0.019, 0.056), hair_accent_mat, faceted=True)
 
-    # The transformations keep a common readable haircut while adding a distinct
-    # crown treatment and colour signature to each authored form.
-    if form_name == "WildheartAscension":
+    # The base protagonist keeps a restrained swept cut and steel clasp.
+    # Transformation variants add their own crown geometry after this shared rig.
+    if form_name == "Base":
+        hair_piece("Hair_BaseWardenPin", (0.115, -0.092, 2.264),
+                   (0.036, 0.021, 0.052), hair_accent_mat, faceted=True, tilt=-0.16)
+        plate("Base_HairlineSteelGuard", (0, -0.151, 2.274),
+              .18, .045, .022, trim_mat, "Head", taper=.88, crown=.008)
+    elif form_name == "WildheartAscension":
         for sign in (-1, 1):
             hair_piece("Hair_LeafCrown_" + ("L" if sign < 0 else "R"),
                        (sign * 0.105, -0.040, 2.395),
@@ -1333,11 +1366,29 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     cloth_panel("Split_Tabard_L", (-.23, .12, .85), .15, .38, .026, "Hips")
     cloth_panel("Split_Tabard_R", (.23, .12, .85), .15, .38, .026, "Hips")
 
-    # Back-mounted energy rings make the silhouette readable from the gameplay camera.
-    torus("BackEnergyRing", (0, 0.20, 1.63), 0.22, 0.025, aura_mat, "Chest", (math.pi / 2, 0, 0))
-    sphere("BackCore", (0, 0.22, 1.64), (0.11, 0.055, 0.11), aura_mat, "Chest")
-
-    if form_name == "RiftAwakening":
+    if form_name == "Base":
+        # A physical backplate/clasp replaces all transformation aura hardware.
+        plate("Base_WardenBackplate", (0, .205, 1.64), .30, .32, .055,
+              dark_mat, "Chest", taper=.50, crown=.018)
+        sphere("Base_BackClasp", (0, .242, 1.62), (.075, .035, .085),
+               trim_mat, "Chest", segments=20, rings=12)
+        plate("Base_WardenChestMedallion", (0, -.235, 1.72), .12, .17, .035,
+              trim_mat, "Chest", taper=.45, crown=.014)
+        for sign in (-1, 1):
+            plate("Base_TravellerPauldron_" + ("L" if sign < 0 else "R"),
+                  (sign * .425, -.095, 1.84), .17, .20, .046,
+                  armour_mat, "LeftShoulder" if sign < 0 else "RightShoulder",
+                  taper=.55, crown=.015)
+        cloth_panel("Base_TravellerMantle", (0, .175, 1.19), .42, .72, .026, "Hips")
+    elif form_name == "RiftAwakening":
+        for sign in (-1, 1):
+            plate("Awakening_RiftChannel_" + ("L" if sign < 0 else "R"),
+                  (sign * .105, -.255, 1.49), .052, .205, .028,
+                  aura_mat, "Chest", taper=.76, crown=.010)
+        for sign in (-1, 1):
+            cyl("AwakeningEnergySpine", (sign * 0.28, 0.05, 1.82),
+                (sign * 0.40, 0.05, 2.08), 0.055, aura_mat, "Chest", 0.012, 8)
+        torus("AwakeningHalo", (0, 0.04, 2.42), 0.19, 0.022, aura_mat, "Head")
         for sign in (-1, 1):
             plate("Awakening_RiftChannel_" + ("L" if sign < 0 else "R"),
                   (sign * .105, -.255, 1.49), .052, .205, .028,
@@ -1539,7 +1590,9 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     add_socket(rig, "WeaponSocket_L", "LeftHand")
     add_socket(rig, "BackSocket", "Chest")
     create_hero_actions(rig, form_name)
-    rig["eotr_asset_role"] = "Original rigged protagonist transformation"
+    rig["eotr_asset_role"] = (
+        "Original base protagonist" if form_name == "Base"
+        else "Original rigged protagonist transformation")
     rig["eotr_form"] = form_name
     mesh["eotr_skinning"] = "Rigid per-bone weights with full humanoid hierarchy"
     mesh["eotr_vertex_count"] = len(mesh.data.vertices)
@@ -1555,6 +1608,7 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     rig["eotr_weapon_styles"] = json.dumps(
         [item["style"] for item in weapon_specs], separators=(",", ":"))
     hair_style = {
+        "Base": "base_woven_warden_sweep",
         "RiftAwakening": "rift_swept",
         "WildheartAscension": "wildheart_leaf_crown",
         "AstralAscendant": "astral_star_crown",
@@ -1862,6 +1916,76 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def append_hero_asset(manifest, output, hero_dir, spec, asset_type):
+    """Build/export one rigged hero and record the complete, inspectable asset contract."""
+    form_name, object_name, base_color, aura_color, metal_color, style = spec
+    rig, mesh, weapon_meshes, weapon_specs = build_hero_variant(
+        form_name, object_name, base_color, aura_color, metal_color, style)
+    filepath = hero_dir / (object_name + ".fbx")
+    export_fbx(
+        filepath,
+        [rig, mesh] + weapon_meshes +
+        [obj for obj in bpy.context.scene.objects
+         if obj.type == "EMPTY" and obj.parent == rig],
+        include_animation=True)
+
+    clip_strips = [
+        strip
+        for track in rig.animation_data.nla_tracks
+        for strip in track.strips
+    ]
+    actions = sorted({strip.name for strip in clip_strips})
+    animation_curve_counts = {
+        strip.name: int(strip.action.get("eotr_curve_count", 0))
+        for strip in clip_strips
+    }
+    animation_bone_tracks = {
+        strip.name: json.loads(strip.action.get("eotr_bone_tracks_json", "[]"))
+        for strip in clip_strips
+    }
+
+    record = {
+        "name": object_name,
+        "path": str(filepath.relative_to(output)),
+        "type": asset_type,
+        "vertices": len(mesh.data.vertices),
+        "triangles": sum(len(poly.vertices) - 2 for poly in mesh.data.polygons),
+        "bones": len(rig.data.bones),
+        "deforming_bones": sum(1 for bone in rig.data.bones if bone.use_deform),
+        "rig_bones": sorted(bone.name for bone in rig.data.bones),
+        "animation_clips": actions,
+        "animation_curve_counts": animation_curve_counts,
+        "animation_bone_tracks": animation_bone_tracks,
+        "upper_body_animation_bones": [
+            "Spine", "Chest", "Neck", "Head",
+            "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+            "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"
+        ],
+        "weapon_visuals": weapon_specs,
+        "armor_detail_count": int(mesh.get("eotr_hero_armor_detail_count", 0)),
+        "armor_detail_parts": json.loads(
+            mesh.get("eotr_hero_armor_detail_parts", "[]")),
+        "cloth_detail_count": int(mesh.get("eotr_hero_cloth_detail_count", 0)),
+        "cloth_detail_parts": json.loads(
+            mesh.get("eotr_hero_cloth_detail_parts", "[]")),
+        "hair_style": str(rig.get("eotr_hair_style", "")),
+        "hair_detail_count": int(rig.get("eotr_hair_detail_count", 0)),
+        "hair_detail_parts": json.loads(
+            rig.get("eotr_hair_detail_parts", "[]")),
+        "hair_spring_bones": json.loads(
+            rig.get("eotr_hair_spring_bones", "[]")),
+        "sha256": sha256(filepath),
+    }
+    if asset_type == "skinned-character":
+        record["form"] = form_name
+    elif asset_type == "base-character":
+        record["role"] = "base_protagonist"
+    else:
+        raise ValueError("Unsupported hero asset type: " + asset_type)
+    manifest["assets"].append(record)
+    return filepath
+
+
 def main():
     args = parse_args()
     if tuple(bpy.app.version) != PINNED_BLENDER:
@@ -1893,62 +2017,13 @@ def main():
         "assets": [],
     }
 
-    # Four distinct rigged silhouettes share a standard humanoid skeleton but use unique armour.
-    for form_name, object_name, base_color, aura_color, metal_color, style in FORM_SPECS:
-        rig, mesh, weapon_meshes, weapon_specs = build_hero_variant(
-            form_name, object_name, base_color, aura_color, metal_color, style)
-        filename = object_name + ".fbx"
-        filepath = hero_dir / filename
-        export_fbx(filepath, [rig, mesh] + weapon_meshes +
-                   [obj for obj in bpy.context.scene.objects if obj.type == "EMPTY" and obj.parent == rig],
-                   include_animation=True)
-        clip_strips = [
-            strip
-            for track in rig.animation_data.nla_tracks
-            for strip in track.strips
-        ]
-        actions = sorted({strip.name for strip in clip_strips})
-        animation_curve_counts = {
-            strip.name: int(strip.action.get("eotr_curve_count", 0))
-            for strip in clip_strips
-        }
-        animation_bone_tracks = {
-            strip.name: json.loads(strip.action.get("eotr_bone_tracks_json", "[]"))
-            for strip in clip_strips
-        }
-        manifest["assets"].append({
-            "name": object_name,
-            "path": str(filepath.relative_to(output)),
-            "type": "skinned-character",
-            "form": form_name,
-            "vertices": len(mesh.data.vertices),
-            "triangles": sum(len(poly.vertices) - 2 for poly in mesh.data.polygons),
-            "bones": len(rig.data.bones),
-            "deforming_bones": sum(1 for bone in rig.data.bones if bone.use_deform),
-            "rig_bones": sorted(bone.name for bone in rig.data.bones),
-            "animation_clips": actions,
-            "animation_curve_counts": animation_curve_counts,
-            "animation_bone_tracks": animation_bone_tracks,
-            "upper_body_animation_bones": [
-                "Spine", "Chest", "Neck", "Head",
-                "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
-                "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"
-            ],
-            "weapon_visuals": weapon_specs,
-            "armor_detail_count": int(mesh.get("eotr_hero_armor_detail_count", 0)),
-            "armor_detail_parts": json.loads(
-                mesh.get("eotr_hero_armor_detail_parts", "[]")),
-            "cloth_detail_count": int(mesh.get("eotr_hero_cloth_detail_count", 0)),
-            "cloth_detail_parts": json.loads(
-                mesh.get("eotr_hero_cloth_detail_parts", "[]")),
-            "hair_style": str(rig.get("eotr_hair_style", "")),
-            "hair_detail_count": int(rig.get("eotr_hair_detail_count", 0)),
-            "hair_detail_parts": json.loads(
-                rig.get("eotr_hair_detail_parts", "[]")),
-            "hair_spring_bones": json.loads(
-                rig.get("eotr_hair_spring_bones", "[]")),
-            "sha256": sha256(filepath),
-        })
+    # The base hero is generated independently and is not an unlockable form.
+    base_hero_path = append_hero_asset(
+        manifest, output, hero_dir, BASE_HERO_SPEC, "base-character")
+
+    # The four transformation forms remain a separate, unchanged gameplay catalogue.
+    for spec in FORM_SPECS:
+        append_hero_asset(manifest, output, hero_dir, spec, "skinned-character")
 
     # Create a dense, authored first-region environment with three mobile geometry LODs.
     forest_lods, terrain_collision = build_forest_kit(args.seed)
@@ -1997,7 +2072,8 @@ def main():
     manifest_path = output / "EOTR_Godot_Art_Manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    required = [hero_dir / (item[1] + ".fbx") for item in FORM_SPECS]
+    required = [base_hero_path]
+    required += [hero_dir / (item[1] + ".fbx") for item in FORM_SPECS]
     required += [environment_dir / ("EOTR_VerdantReach_Environment_" + lod + ".fbx")
                  for lod in ("LOD0", "LOD1", "LOD2")]
     required += [collision_path]
@@ -2005,8 +2081,10 @@ def main():
     missing = [str(path) for path in required if not path.is_file() or path.stat().st_size < 4096]
     if missing:
         raise RuntimeError("Generated art output validation failed: " + ", ".join(missing))
-    if len(manifest["assets"]) != 8:
-        raise RuntimeError("Expected four rigged hero forms, three environment LODs and one terrain collider.")
+    if len(manifest["assets"]) != 9:
+        raise RuntimeError(
+            "Expected one independent rigged base protagonist, four transformation forms, "
+            "three environment LODs and one terrain collider.")
 
     print("EOTR_BLENDER_ASSET_PIPELINE_OK")
     print("Blender:", bpy.app.version_string)
