@@ -30,6 +30,11 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         ("RiftSovereign", "EOTR_Hero_RiftSovereign.fbx", "Ultimate_VoidImpact")
     ];
 
+    // The base protagonist is an independent authored character asset, not
+    // a fifth unlockable transformation in GameCatalog.Forms.
+    private const string BaseHeroFileName = "EOTR_Hero_Base.fbx";
+    private const string BaseHeroSignatureClip = "Technique_BaseCounter";
+
     private const string HeroFolder = "res://art/characters/";
     private const string VerdantFolder = "res://art/verdant_reach/";
     private const string GeneratedCharactersFolder = "res://scenes/generated/characters/";
@@ -152,6 +157,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     private static bool AllOriginalSourcesImported()
     {
+        if (!ResourceLoader.Exists(HeroFolder + BaseHeroFileName, "PackedScene"))
+            return false;
+
         foreach (var hero in Heroes)
         {
             if (!ResourceLoader.Exists(HeroFolder + hero.FileName, "PackedScene"))
@@ -404,33 +412,12 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         int builtHeroes = 0;
         foreach ((string form, string fileName, string signatureClip) in Heroes)
         {
-            string sourcePath = HeroFolder + fileName;
-            if (!TryLoadOriginalScene(sourcePath, out PackedScene? source) || source is null)
-                continue;
-
-            Node instance = source.Instantiate();
-            try
-            {
-                if (!ValidateHeroInstance(instance, form, signatureClip))
-                    continue;
-
-                Node3D root = new() { Name = "EOTR_Hero_" + form };
-                root.AddChild(instance);
-                instance.Name = "Visual_" + form;
-                SetOwnerRecursively(root, root);
-
-                string destination = GeneratedCharactersFolder + "EOTR_Hero_" + form + ".tscn";
-                if (SaveDerivedScene(root, destination))
-                    builtHeroes++;
-                root.Free();
-            }
-            catch (Exception exception)
-            {
-                GD.PushError($"EOTR could not build derived hero scene '{form}': {exception}");
-                if (GodotObject.IsInstanceValid(instance))
-                    instance.Free();
-            }
+            if (BuildHeroDerivedScene(form, fileName, signatureClip))
+                builtHeroes++;
         }
+
+        bool builtBaseHero = BuildHeroDerivedScene(
+            "Base", BaseHeroFileName, BaseHeroSignatureClip);
 
         bool environmentBuilt = BuildVerdantReachScene();
         int additionalRegionsBuilt = 0;
@@ -447,9 +434,41 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         int builtActors = BuildActorScenes();
 
         GD.Print($"[EOTR][ART] Derived scene pipeline finished: " +
-            $"{builtHeroes}/{Heroes.Length} hero scenes, Verdant Reach={environmentBuilt}, " +
+            $"base protagonist={(builtBaseHero ? 1 : 0)}/1, " +
+            $"transformation forms={builtHeroes}/{Heroes.Length}, Verdant Reach={environmentBuilt}, " +
             $"additional authored regions={additionalRegionsBuilt}/{AdditionalRegions.Length}, " +
             $"rigged actors={builtActors}/{ActorAssets.Length}.");
+    }
+
+    private bool BuildHeroDerivedScene(string form, string fileName, string signatureClip)
+    {
+        string sourcePath = HeroFolder + fileName;
+        if (!TryLoadOriginalScene(sourcePath, out PackedScene? source) || source is null)
+            return false;
+
+        Node instance = source.Instantiate();
+        try
+        {
+            if (!ValidateHeroInstance(instance, form, signatureClip))
+                return false;
+
+            Node3D root = new() { Name = "EOTR_Hero_" + form };
+            root.AddChild(instance);
+            instance.Name = "Visual_" + form;
+            SetOwnerRecursively(root, root);
+
+            string destination = GeneratedCharactersFolder + "EOTR_Hero_" + form + ".tscn";
+            bool saved = SaveDerivedScene(root, destination);
+            root.Free();
+            return saved;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"EOTR could not build derived hero scene '{form}': {exception}");
+            if (GodotObject.IsInstanceValid(instance))
+                instance.Free();
+            return false;
+        }
     }
 
     private int BuildActorScenes()
