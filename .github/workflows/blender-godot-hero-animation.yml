@@ -123,6 +123,20 @@ jobs:
               "RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"
           }
           assert {item["form"] for item in heroes} == expected_forms
+          assert len(manifest["assets"]) == 9, len(manifest["assets"])
+
+          # The untransformed protagonist is a separate production rig, not
+          # a fifth unlockable transformation and not a recoloured Awakening form.
+          base_heroes = [
+              item for item in manifest["assets"] if item["type"] == "base-character"
+          ]
+          assert len(base_heroes) == 1, base_heroes
+          base = base_heroes[0]
+          assert base["name"] == "EOTR_Hero_Base"
+          assert base["role"] == "base_protagonist"
+          assert "form" not in base
+          assert base["path"] == "characters/EOTR_Hero_Base.fbx"
+          assert base["hair_style"] == "base_woven_warden_sweep"
           expected_clips = {
               "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
               "Transform", "Transform_End", "Block", "Parry", "HitReact",
@@ -227,9 +241,48 @@ jobs:
               fbx = root / hero["path"]
               assert fbx.is_file() and fbx.stat().st_size > 4096, fbx
               assert hero["sha256"], hero["name"]
+          # Apply the same rig, skin, animation, face, weapon and art-detail
+          # acceptance contract to the independent base protagonist.
+          base_clips = set(base["animation_clips"])
+          required_base_clips = (
+              expected_clips | expected_facial_clips | expected_weapon_clips |
+              {"Technique_BaseCounter"}
+          )
+          assert required_base_clips.issubset(base_clips), base_clips
+          assert len(base_clips) >= 44, len(base_clips)
+          assert base.get("armor_detail_count", 0) >= 24, base.get("armor_detail_count")
+          assert len(set(base.get("armor_detail_parts", []))) == base["armor_detail_count"]
+          assert base.get("cloth_detail_count", 0) >= 4, base.get("cloth_detail_count")
+          assert len(set(base.get("cloth_detail_parts", []))) == base["cloth_detail_count"]
+          assert base["vertices"] >= 9000, base["vertices"]
+          assert base["triangles"] >= 18000, base["triangles"]
+          assert required_upper.issubset(set(base["upper_body_animation_bones"]))
+          assert base["bones"] >= 33 and base["deforming_bones"] >= 32
+          base_rig_bones = set(base["rig_bones"])
+          assert required_hair_spring_bones.issubset(base_rig_bones)
+          assert set(base.get("hair_spring_bones", [])) == required_hair_spring_bones
+          assert required_facial_bones.issubset(base_rig_bones)
+          base_weapons = base["weapon_visuals"]
+          assert len(base_weapons) == 6
+          assert {item["style"] for item in base_weapons} == required_weapon_styles
+          assert all(set(item["hand_bones"]) == required_weapon_hands[item["style"]]
+              for item in base_weapons)
+          assert len({item["name"] for item in base_weapons}) == 6
+          assert len(base_rig_bones) == base["bones"]
+          assert set(base["animation_curve_counts"]) == base_clips
+          assert set(base["animation_bone_tracks"]) == base_clips
+          for clip in required_base_clips:
+              assert base["animation_curve_counts"][clip] == base["bones"] * 3
+              assert set(base["animation_bone_tracks"][clip]) == base_rig_bones
+              assert required_animated_upper.issubset(set(base["animation_bone_tracks"][clip]))
+          base_fbx = root / base["path"]
+          assert base_fbx.is_file() and base_fbx.stat().st_size > 4096, base_fbx
+          assert base["sha256"], base["name"]
+
           source = Path(manifest["source_blend"]["path"])
           assert source.is_file() and source.stat().st_size > 4096, source
           print("GODOT_HERO_ANIMATION_ASSETS_OK=4")
+          print(f'GODOT_BASE_HERO_ASSET_OK={base["name"]}: {base["bones"]} bones, {len(base_clips)} named actions')
           for hero in heroes:
               print(f'{hero["form"]}: {hero["bones"]} bones, {len(hero["animation_clips"])} named actions')
           PY
