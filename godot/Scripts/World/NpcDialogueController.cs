@@ -57,6 +57,10 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _actorVisual.HasClip("Talk");
     public bool HasAmbientWorkAnimation => _actorVisual?.HasClip("Work") == true;
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
+    public static bool HasActiveDialogue =>
+        ActiveSession is not null &&
+        GodotObject.IsInstanceValid(ActiveSession) &&
+        ActiveSession.IsDialogueActive;
 
     public bool AttachOriginalVisual(string scenePath)
     {
