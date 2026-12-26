@@ -87,7 +87,18 @@ public partial class OriginalActorVisual : Node3D
         }
 
         PackedScene? packed = ResourceLoader.Load<PackedScene>(path);
-        Node? instance = packed?.Instantiate();
+        Node? instance = null;
+        try
+        {
+            instance = packed?.Instantiate();
+        }
+        finally
+        {
+            // Keep only the instantiated rig tree; release the temporary managed
+            // PackedScene wrapper immediately so repeated NPC/hero loads do not
+            // accumulate one wrapper per character until the editor/runtime GC.
+            packed?.Dispose();
+        }
         if (instance is not Node3D root)
         {
             instance?.QueueFree();
