@@ -26,6 +26,17 @@ class HeroVisualArtTests(unittest.TestCase):
         self.assertIn('mesh["eotr_hero_armor_detail_count"]', source)
         self.assertIn('mesh["eotr_hero_cloth_detail_count"]', source)
 
+    def test_player_transformation_switch_releases_temporary_packed_scene_wrapper(self):
+        player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+        start = player.index("public void ApplyFormVisual(string formId)")
+        end = player.index("private void OnEquippedWeaponChanged()", start)
+        method = player[start:end]
+        self.assertIn("PackedScene? packed = GD.Load<PackedScene>(resourcePath)", method)
+        self.assertIn("model = packed?.Instantiate<Node3D>()", method)
+        self.assertIn("packed?.Dispose()", method)
+        self.assertLess(method.index("model = packed?.Instantiate<Node3D>()"), method.index("packed?.Dispose()"))
+        self.assertIn("CommitExclusiveImportedForm(visual, model)", method)
+
     def test_hero_workflow_is_branch_safe_and_rejects_low_detail_assets(self):
         workflow = read(".github/workflows/blender-godot-hero-animation.yml")
         self.assertIn("feature/aaa-interiors-five-region-production", workflow)
