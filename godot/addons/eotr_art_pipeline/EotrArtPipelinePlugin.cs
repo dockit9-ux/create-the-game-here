@@ -446,6 +446,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 continue;
 
             Node instance = source.Instantiate();
+            source.Dispose();
             try
             {
                 if (!ValidateHeroInstance(instance, form, signatureClip))
@@ -687,6 +688,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             try
             {
                 visual = source.Instantiate();
+                source.Dispose();
                 if (!ValidateActorInstance(visual, actor))
                     continue;
 
@@ -832,6 +834,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     return false;
 
                 Node3D? lod = source.Instantiate() as Node3D;
+                source.Dispose();
                 if (lod is null)
                 {
                     GD.PushError("Verdant Reach LOD must import with a Node3D root: " + lodFiles[index]);
@@ -850,6 +853,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 return false;
 
             Node3D? collisionRoot = collisionSource.Instantiate() as Node3D;
+            collisionSource.Dispose();
             if (collisionRoot is null)
             {
                 GD.PushError("Verdant Reach terrain collision did not import as Node3D.");
@@ -903,8 +907,11 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     source is null)
                     return false;
 
-                if (source.Instantiate() is not Node3D lod)
+                Node? sourceInstance = source.Instantiate();
+                source.Dispose();
+                if (sourceInstance is not Node3D lod)
                 {
+                    sourceInstance?.QueueFree();
                     GD.PushError($"{region.Id} LOD{index} source must import with a Node3D root.");
                     return false;
                 }
@@ -921,8 +928,11 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     out PackedScene? collisionSource) || collisionSource is null)
                 return false;
 
-            if (collisionSource.Instantiate() is not Node3D collisionRoot)
+            Node? collisionInstance = collisionSource.Instantiate();
+            collisionSource.Dispose();
+            if (collisionInstance is not Node3D collisionRoot)
             {
+                collisionInstance?.QueueFree();
                 GD.PushError($"{region.Id} terrain collider source must import with a Node3D root.");
                 return false;
             }
@@ -974,6 +984,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     return false;
 
                 Node? instance = source.Instantiate();
+                source.Dispose();
                 if (instance is not Node3D chunk)
                 {
                     instance?.QueueFree();
@@ -1193,6 +1204,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
         PackedScene? previousPacked = ResourceLoader.Load<PackedScene>(scenePath);
         Node3D? previousRoot = previousPacked?.Instantiate() as Node3D;
+        previousPacked?.Dispose();
         if (previousRoot is null)
         {
             GD.PushWarning($"[EOTR][LIGHTMAP] Could not inspect previous scene bake for {scenePath}; a fresh bake is required.");
