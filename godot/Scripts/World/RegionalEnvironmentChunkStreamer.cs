@@ -428,9 +428,23 @@ public partial class RegionalEnvironmentChunkStreamer : Node3D
                 pending.Generation != _streamGeneration ||
                 !_desiredCells.Contains(key) ||
                 !IsCommittedRegion)
+            {
+                // The asynchronous request completed after this cell became stale.
+                // Release its temporary PackedScene wrapper even though no scene
+                // instance will be created.
+                packed.Dispose();
                 continue;
+            }
 
-            Node? instance = packed.Instantiate();
+            Node? instance = null;
+            try
+            {
+                instance = packed.Instantiate();
+            }
+            finally
+            {
+                packed.Dispose();
+            }
             if (instance is not Node3D chunkRoot)
             {
                 instance?.QueueFree();
