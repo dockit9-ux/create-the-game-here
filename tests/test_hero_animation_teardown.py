@@ -74,6 +74,15 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("_actorVisual?.ReleaseForSceneTeardown()", read("godot/Scripts/World/NpcDialogueController.cs"))
         self.assertIn("_portraitVisual?.ReleaseForSceneTeardown()", read("godot/Scripts/World/NpcDialogueController.cs"))
 
+    def test_gameplay_start_releases_player_packed_scene_wrapper_after_spawn(self):
+        gameplay = read("godot/Scripts/GameplayController.cs")
+        self.assertIn('PackedScene? packedPlayer = GD.Load<PackedScene>("res://scenes/actors/player.tscn")', gameplay)
+        self.assertIn("player = packedPlayer.Instantiate<PlayerCharacter>()", gameplay)
+        self.assertIn("packedPlayer.Dispose()", gameplay)
+        self.assertLess(gameplay.index("player = packedPlayer.Instantiate<PlayerCharacter>()"),
+            gameplay.index("packedPlayer.Dispose()"))
+        self.assertIn("AddChild(player)", gameplay)
+
     def test_hero_animation_driver_clears_tree_and_player_target_caches_on_exit(self):
         source = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
         self.assertIn("_animationTree.ClearCaches()", source)
