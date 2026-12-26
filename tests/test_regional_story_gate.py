@@ -42,6 +42,14 @@ class RegionalStoryGateTests(unittest.TestCase):
         self.assertIn("VoidVaultFrame_RightJambCollider", composer)
         self.assertIn("VoidVaultFrame_LintelCollider", composer)
         self.assertIn("HasOriginalArtAssets", composer)
+        self.assertIn("framePacked?.Dispose()", composer)
+        self.assertIn("leafPacked?.Dispose()", composer)
+        self.assertIn("frameNode = framePacked.Instantiate()", composer)
+        self.assertIn("leafNode = leafPacked.Instantiate()", composer)
+        self.assertIn("framePacked.Dispose()", composer)
+        self.assertIn("leafPacked.Dispose()", composer)
+        self.assertIn("frameNode.QueueFree()", composer)
+        self.assertIn("leafNode.QueueFree()", composer)
 
 
     def test_void_vault_gate_is_exported_as_original_blender_pbr_frame_and_hinged_leaf(self):
