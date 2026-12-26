@@ -63,6 +63,8 @@ public static class EotrProceduralPbrTextureFactory
         Image albedoImage = Image.CreateEmpty(resolution, resolution, false, Image.Format.Rgba8);
         Image normalImage = Image.CreateEmpty(resolution, resolution, false, Image.Format.Rgba8);
         Image ormImage = Image.CreateEmpty(resolution, resolution, false, Image.Format.Rgba8);
+        try
+        {
         var heights = new float[resolution * resolution];
         int seed = StableSeed(biome, family);
 
@@ -168,41 +170,66 @@ public static class EotrProceduralPbrTextureFactory
         string ormCompression = GenerateMipmapsAndCompress(
             ormImage, Image.CompressProfile.Compressed);
 
-        // ImageTexture.CreateFromImage consumes ordinary CPU-readable pixels;
-        // passing a VRAM-compressed ASTC/ETC2 Image triggers Godot's image.cpp
-        // conversion error and leaves the generated texture unusable. Keep the
-        // mip chains, decompress explicitly, and report this runtime fallback
-        // honestly. The import workflow separately supplies the mobile GPU
-        // compression profile for persistent source textures.
-        DecompressForImageTexture(albedoImage, "albedo");
-        DecompressForImageTexture(normalImage, "normal");
-        DecompressForImageTexture(ormImage, "ORM");
-
-        var albedoTexture = ImageTexture.CreateFromImage(albedoImage);
-        var normalTexture = ImageTexture.CreateFromImage(normalImage);
-        var ormTexture = ImageTexture.CreateFromImage(ormImage);
-        albedoTexture.ResourceName = $"EOTR_{biome}_{family}_Albedo_Mipmapped";
-        normalTexture.ResourceName = $"EOTR_{biome}_{family}_Normal_Mipmapped";
-        ormTexture.ResourceName = $"EOTR_{biome}_{family}_ORM_Mipmapped";
+        // Store the already-compressed ASTC/ETC2 payload in a portable texture
+        // resource. ImageTexture.CreateFromImage is for CPU-readable pixels and
+        // would expand these maps back to RGBA in VRAM. PortableCompressedTexture2D
+        // retains the original GPU block format, mip chain and bytes in the scene.
+        Texture2D albedoTexture = CreateRuntimeTexture(
+            albedoImage, compression, $"EOTR_{biome}_{family}_Albedo", normalMap: false);
+        Texture2D normalTexture = CreateRuntimeTexture(
+            normalImage, normalCompression, $"EOTR_{biome}_{family}_Normal", normalMap: true);
+        Texture2D ormTexture = CreateRuntimeTexture(
+            ormImage, ormCompression, $"EOTR_{biome}_{family}_ORM", normalMap: false);
 
         if (normalCompression != compression || ormCompression != compression)
             compression = $"mixed ({compression}; normal={normalCompression}; orm={ormCompression})";
-        if (!compression.Contains("RGBA fallback", StringComparison.Ordinal))
-            compression += "; compressed source decompressed for ImageTexture runtime (RGBA)";
 
         return new ProceduralPbrTextureSet(
             albedoTexture, normalTexture, ormTexture, biome, family, compression);
+        }
+        finally
+        {
+            // Image is RefCounted. Dispose the three temporary CPU-side images
+            // explicitly after their texture payloads have been copied so their
+            // managed finalizers cannot race Godot's imported-resource teardown.
+            albedoImage.Dispose();
+            normalImage.Dispose();
+            ormImage.Dispose();
+        }
     }
 
-    private static void DecompressForImageTexture(Image image, string label)
+    private static Texture2D CreateRuntimeTexture(
+        Image image, string compression, string resourceName, bool normalMap)
     {
-        if (!image.IsCompressed())
-            return;
+        if (compression.StartsWith("ASTC", StringComparison.Ordinal))
+        {
+            var texture = new PortableCompressedTexture2D { KeepCompressedBuffer = true };
+            texture.CreateFromImage(
+                image, PortableCompressedTexture2D.CompressionMode.Astc, normalMap);
+            texture.ResourceName = resourceName + "_ASTC";
+            if (texture.GetCompressionMode() != PortableCompressedTexture2D.CompressionMode.Astc)
+                throw new InvalidOperationException($"{resourceName} failed to retain ASTC compression.");
+            return texture;
+        }
 
-        Error error = image.Decompress();
-        if (error != Error.Ok || image.IsCompressed())
+        if (compression.StartsWith("ETC2", StringComparison.Ordinal))
+        {
+            var texture = new PortableCompressedTexture2D { KeepCompressedBuffer = true };
+            texture.CreateFromImage(
+                image, PortableCompressedTexture2D.CompressionMode.Etc2, normalMap);
+            texture.ResourceName = resourceName + "_ETC2";
+            if (texture.GetCompressionMode() != PortableCompressedTexture2D.CompressionMode.Etc2)
+                throw new InvalidOperationException($"{resourceName} failed to retain ETC2 compression.");
+            return texture;
+        }
+
+        if (image.IsCompressed())
             throw new InvalidOperationException(
-                $"Could not decompress {label} PBR image before ImageTexture creation: {error}.");
+                $"{resourceName} was compressed but its format was not identified as ASTC or ETC2.");
+
+        ImageTexture rgbaFallback = ImageTexture.CreateFromImage(image);
+        rgbaFallback.ResourceName = resourceName + "_RGBA_Fallback";
+        return rgbaFallback;
     }
 
     private static string GenerateMipmapsAndCompress(
