@@ -372,3 +372,13 @@ The next diagnostic iteration explicitly enables the region and sets server-side
 - The added campaign acceptance test records all five regional choices through `QuestService.TryRecordStoryChoice`, tests the three route outcomes, rejects a second/opposite choice, restores saved quest/world snapshots, and proves four-of-five choices cannot unlock the finale.
 - The added actor cleanup assertion verifies that the imported actor root and its tracked primary AnimationPlayer are invalidated after explicit descendant teardown. Native hierarchy shutdown diagnostics remain unresolved; no general leak-free claim is made.
 - The run asserted that no APK was packaged. The saved LightmapGI bake, visual art sign-off, complete playthrough and device acceptance are still mandatory release work.
+
+
+## Latest no-APK integration verification — 2026-12-26 (run #51958916807)
+
+- [Godot source-validation run #51958916807](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51958916807) passed on production branch head `0864fd6b2261fa639c0fd743aa1adb95d212c697`; [Repository Quality Gate #51958916798](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51958916798) also passed.
+- CI accepted C# compilation, the source-preservation/parity inventory audit, the 98-file additive five-region art inventory, full Godot resource import, UV2/StaticLightmaps reimport and diagnostics, and the live gameplay/save suite. It explicitly verified that no APK was created.
+- The five chapter records now share their exact main quest, regional boss and permanent choice IDs with the playable campaign journal. The final unlock guard requires all five sequential region milestones and all five choices, not only the last boss flag.
+- The live test exercises all three campaign consequence routes and a real SaveService slot-3 disk save/load roundtrip, then restores any original slot files. This remains a deterministic smoke/acceptance test, not a full start-to-finish play session by a player.
+- Source parity still remains incomplete: the live audit lists 86 Unity runtime sources, nine Unity editor tools and seven Unity test files, with partial/awaiting-verification status on nearly all. A source mapping or passing smoke suite does not mean one-to-one behavioral parity has been accepted.
+- Real LightmapGI baking and saved LightmapGIData, final visual approval, recorded voice/dialogue, actual Android hardware profiling/playtest, full playthrough and release packaging remain pending. Static UV2 settings are preparation only.

@@ -542,3 +542,12 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 - No Android APK was exported. This is headless import and gameplay-source acceptance, not final visual/art approval, physical Android acceptance or a complete campaign playthrough.
 - **Shutdown cleanup remains unaccepted:** this run reports detached-node `get_path` errors and **1,500 resources still in use at exit**. The count is six higher than the previous 1,494-resource report after expanding the actor meshes/material surfaces. Resource/RID ownership must be traced and cleaned before release acceptance.
 - Remaining blockers include final close-up character/boss visual approval, actual LightmapGIData bake and baked-light review, original SFX/music/VFX production, full start-to-end five-region campaign playthrough, Arabic shaping on a physical device, Realme X2 Pro FPS/frame-time/memory/thermal/battery testing, zero-leak cleanup and final Android packaging. `GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`.
+
+
+## 2026-12-26 — latest verified CI checkpoint
+
+- Godot Source Validation [#51958916807](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51958916807) and Repository Quality Gate [#51958916798](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51958916798) passed on branch head `0864fd6b2261fa639c0fd743aa1adb95d212c697`.
+- Verified: source inventory audit, Python suite, C# build, 98 regional FBX checks, Godot resource import, static-environment UV2 preparation/reimport and diagnostics, live gameplay/save suite, and no-APK assertion.
+- Campaign acceptance covers five real chapter quest/boss/choice links, all three decision routes, irreversible choices, sequential boss gates and slot-3 disk save/load roundtrips. It is not a substitute for a full human playthrough.
+- Release manifest: 19 gates; 1 accepted (original Blender/asset integrity), 18 open; `release_ready=false`.
+- Still not accepted: actual LightmapGIData bake/visual review, final character/world art sign-off, recorded dialogue/audio, full Unity source parity, full campaign playthrough, Realme X2 Pro testing, Android performance/thermal/battery/lifecycle, and final APK packaging. No APK was exported.
