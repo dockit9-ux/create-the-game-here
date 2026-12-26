@@ -41,7 +41,7 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("public override void _ExitTree()", source)
         self.assertIn("ReleaseForSceneTeardown();", source)
         self.assertIn("Node3D? importedRoot = _importedRoot;", source)
-        self.assertIn("Node? rootParent = importedRoot.GetParent();", source)
+        self.assertNotIn("Node? rootParent = importedRoot.GetParent();", source)
         self.assertNotIn("RemoveChild(importedRoot)", source)
         self.assertNotIn("nodeParent.RemoveChild(importedNode)", source)
         self.assertIn("Node[] importedNodes = FindDescendants<Node>(importedRoot)", source)
