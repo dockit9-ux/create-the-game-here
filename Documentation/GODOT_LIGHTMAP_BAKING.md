@@ -1,48 +1,35 @@
-# Godot 4.8 settlement lightmap workflow
+# Godot 4.8 mobile LightmapGI workflow
 
-## What is now generated
+## Static-lighting sources and scene ownership
 
-The Blender settlement export adds a dedicated packed `UV2_Lightmap` channel only to the near-field LOD0 mesh in each of the five regions. The original first UV map remains active for the tiled PBR albedo/normal/ORM materials. Distant LOD1/LOD2 deliberately omit UV2 because they are not baked; this keeps atlas size and mobile asset memory down. CI validates that every LOD0 UV2 channel covers the mesh loops and stays inside the 0–1 atlas.
+The Blender region assets retain their original tiled PBR UV channel and receive a dedicated UV2 channel through Godot's `StaticLightmaps` import option. `godot/tools/configure_lightmap_imports.py` applies the profile to visible environment, architecture, interior and streamed chunk FBXs while excluding characters, weapons, source Blender files and collision-only FBXs. Environment texel size is 0.40 and interior/building texel size is 0.18. Godot's reimport stage must generate UV2 arrays for every static surface; CI checks the actual surface arrays and rejects missing or malformed UV2.
 
-The Godot art pipeline then imports the settlement FBXs and builds a `LightmapGI` node into each region art scene. Only the close-range settlement LOD0 geometry is marked `GI_MODE_STATIC`; distant LODs stay outside the static bake. Each of the five furnished building interiors receives one ceiling pendant, two wall-sconce static bake lights and one box-projected, one-shot `ReflectionProbe` (15 static light sources and five probes per region). A low subdivision of LightmapGI probes is enabled for dynamic actors. Each generated region also records a source/bake fingerprint derived from the LOD0 FBX hash, the authored room layout and the bake settings.
+The derived scene builder adds one `SettlementLightmapGI` node to each of the five region art scenes and to every independently streamed LOD0 chunk scene. The four expanded regions contain 16 chunk scenes each, so the complete bake batch is **5 region scenes + 64 streamed LOD0 chunks = 69 self-contained bake targets**. A chunk carries its own LightmapGIData because it is instanced and removed independently of the parent region scene. Collision-only meshes remain hidden, GI-disabled and outside the atlas. Characters, weapons, dynamic foliage, particles and weather are not part of the static bake.
 
-## Generated scenes and editor assistant
+Each LightmapGI uses directional lightmaps, two indirect bounces, denoising and the mobile-compatible default medium bake quality. Dynamic actors receive the generated light probes; runtime sunlight and weather continue to update separately. Reflection probes are still used for local specular reflections.
 
-The derived scenes are saved at these exact paths:
+## Actual editor bake — automated and manual
 
-| Region | Scene |
-|---|---|
-| Verdant Reach | `res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn` |
-| Ember Scar | `res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn` |
-| Frostveil | `res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn` |
-| Drowned Mire | `res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn` |
-| Hollow Citadel | `res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn` |
+The editor plugin exposes **Project > Tools > EOTR > Lighting > Bake and Verify All Five Region Lightmaps**. It opens all 69 authored scenes, selects each `SettlementLightmapGI`, and invokes the same built-in Godot 4.8 `LightmapGIEditorPlugin` bake command connected to the editor's Bake Lightmaps toolbar button.
 
-The EOTR editor plugin now provides one command per region under **Project > Tools > EOTR > Lighting > Open and Select Bake Scene**. Choose the region; the plugin opens its saved scene and selects `SettlementLightmapGI`. It also prints the number of valid UV2 static meshes, static bake lights, reflection probes, current baked-user count and bake status. The helper deliberately does not claim to bake; it takes you to the correct editor node for the actual bake operation.
+The bake tool creates each `.lmbake` output path, then lets Godot's own `LightmapGI::bake` generate the lightmap data and atlas textures. An empty `LightmapGIData` is never accepted as a bake. A scene passes only when its saved data resource exists, has at least one baked mesh user, has at least one lightmap atlas texture, and can be reopened with that data intact.
 
-## Final editor bake still required
+The free CI workflow `.github/workflows/godot-lightmap-bake.yml` runs the same editor operation with Xvfb and Mesa's Vulkan software adapter (Lavapipe). It does not use Godot's headless Dummy renderer for the bake. After the editor saves all results, a separate headless Godot process reopens the five region scenes and all 64 chunks and asserts that all 69 persisted `.lmbake` resources have non-empty atlas/user data. The workflow commits the generated scene, bake and atlas files to the feature branch only after every target and the full gameplay/save test suite pass. It exports no APK.
 
-UV2, LightmapGI nodes and light sources are not themselves a baked lightmap. Godot creates `LightmapGIData` only after the editor bake succeeds. The region scenes must not be marked as lightmap-complete until this resource is present and saved. Runtime acceptance independently checks the imported UV2 surface arrays, `GI_MODE_STATIC`, five `BAKE_STATIC` interior lights, and five box-projected one-shot interior reflection probes. A successful source import is only the `uv2-ready-not-baked` stage.
+## Bake preservation and invalidation
 
-For each generated region scene:
+Before regenerating a derived art scene, the pipeline computes a SHA-256 fingerprint from its visible static mesh sources, mesh/UV surface formats, transforms, relevant lighting/environment state and LightmapGI bake settings. If the previous scene contains a saved LightmapGIData resource with a non-zero user count and atlas textures, the data is reused only when the fingerprint matches exactly. If the geometry, source FBX bytes, UV2/import result, lighting inputs or bake settings differ, the old data is not reused and the scene is marked `bake-invalidated`. A new bake is required.
 
-1. Open the desired region using its EOTR Lighting menu command above.
-2. Confirm the selected node is `SettlementLightmapGI` and the status is `uv2-ready-not-baked` or `bake-invalidated`.
-3. Run **Bake Lightmaps** from the 3D editor toolbar.
-4. Wait for the editor bake to finish, then save the scene and its generated lightmap data resource.
-5. Reopen the scene and confirm `LightmapGIData` is present, its user count is greater than zero, and the status is `baked-preserved` after a matching scene rebuild.
-6. Confirm the indoor probes capture the intended rooms.
+The editor pipeline never manufactures placeholder `LightmapGIData`, and a sidecar setting or an empty resource is never reported as baked.
 
-Repeat for all five regions. If a bake fails with `BAKE_ERROR_NO_MESHES`, inspect the imported settlement LOD0 mesh's UV2 channel and GI mode. If it fails with a texture/atlas size error, increase the lightmap texel size or reduce the scene's texel density before retrying.
+## Mobile constraints and acceptance
 
-## Preserving or invalidating a previous bake
+- Use the Godot Mobile renderer and static lightmaps for stationary environment geometry. LOD0 streamed chunks and region HLOD scenes are separate bake targets because they are loaded independently.
+- Keep animated characters, moving vegetation, particles, weather and gameplay effects outside the static atlas.
+- Retain moderate atlas sizes, limited probe subdivision, one-shot reflection probes and the mobile texture-compression profile.
+- Keep dynamic sun/weather lighting outside the bake so day/night and weather changes continue at runtime.
+- An actual editor bake and a successful save/reopen test are necessary, but not sufficient for final approval. The five-region lighting still needs a visual review for light leaks, seams, texel density, interior quality, shadow bias, normal-map response and reflection capture, followed by sustained Realme X2 Pro / Android 11 GPU, memory, thermal and battery testing.
 
-When the art pipeline regenerates a region scene, it compares the previous scene's bake fingerprint with the newly generated fingerprint. If the LOD0 FBX hash, room/building layout and bake settings are unchanged, and the previous `LightmapGIData` contains baked users, the existing data resource is carried forward into the newly derived scene. If any fingerprint input changes, the previous resource is not reused and the scene is marked `bake-invalidated`; rebake that region in the editor. The pipeline never creates placeholder `LightmapGIData`.
+## Current status
 
-## Mobile constraints
-
-- Bake only static settlement LOD0 architecture; LOD1/LOD2, characters, foliage motion, particles, weather and gameplay effects remain outside the static bake.
-- Use a moderate atlas cap and low probe subdivision for Android memory budgets.
-- Keep real-time sun/weather illumination outside and preserve the existing dynamic environment cycle.
-- Keep local ReflectionProbes box-projected and update-once; the five indoor probes plus two regional probes remain below the eight-probe budget per mesh resource.
-- A generated UV2 atlas, a LightmapGI node, or an empty LightmapGIData resource is not proof of a successful bake. Device visual acceptance and thermal testing remain separate gates.
+The source importer, UV2 validation, 69-node bake targets, fingerprint-based preservation, editor automation and Vulkan CI workflow are implemented on `feature/aaa-final-art-lighting-acceptance`. The bake is **not accepted until the dedicated Vulkan workflow reports 69 successful bake/reopen verifications**. Device visual approval and Android performance acceptance remain separate gates.
