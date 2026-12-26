@@ -1014,6 +1014,11 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
             if (shape.Shape is null)
             {
+                // The shape is not yet a child of body on this failure path.
+                // Free both native Node instances explicitly; freeing only the
+                // body would leave an unparented CollisionShape3D for the C# GC
+                // finalizer while Godot is still importing hundreds of meshes.
+                shape.Free();
                 body.Free();
                 continue;
             }
