@@ -13,6 +13,8 @@ public partial class OriginalActorVisual : Node3D
     public static int TeardownRootsAlreadyQueued { get; private set; }
     public static int TeardownRootsStillValidAfterFree { get; private set; }
     public static int TeardownAnimationPlayersStillValidAfterFree { get; private set; }
+    public static int TeardownBoneAttachmentsObserved { get; private set; }
+    public static int TeardownBoneAttachmentsUnbound { get; private set; }
 
     public static void ResetTeardownDiagnostics()
     {
@@ -20,6 +22,8 @@ public partial class OriginalActorVisual : Node3D
         TeardownRootsAlreadyQueued = 0;
         TeardownRootsStillValidAfterFree = 0;
         TeardownAnimationPlayersStillValidAfterFree = 0;
+        TeardownBoneAttachmentsObserved = 0;
+        TeardownBoneAttachmentsUnbound = 0;
     }
 
     private readonly Dictionary<string, StringName> _clips =
@@ -249,6 +253,31 @@ public partial class OriginalActorVisual : Node3D
         RestoreJawPose();
         Node3D? importedRoot = _importedRoot;
         AnimationPlayer? animationPlayer = _animationPlayer;
+
+        // Imported FBX rigs can contain BoneAttachment3D nodes which subscribe to
+        // Skeleton3D.skeleton_updated. Explicitly unbind every attachment while the
+        // imported hierarchy is still inside the SceneTree. Letting NOTIFICATION_EXIT_TREE
+        // discover an external skeleton after detachment can lose the relative NodePath,
+        // leaving the attachment/skeleton signal pair alive after the scene is freed.
+        if (importedRoot is not null && GodotObject.IsInstanceValid(importedRoot) &&
+            importedRoot.IsInsideTree())
+        {
+            foreach (BoneAttachment3D attachment in
+                FindDescendants<BoneAttachment3D>(importedRoot).ToArray())
+            {
+                if (!GodotObject.IsInstanceValid(attachment) || !attachment.IsInsideTree())
+                    continue;
+
+                TeardownBoneAttachmentsObserved++;
+                if (attachment.BoneIdx >= 0)
+                {
+                    attachment.BoneIdx = -1;
+                    if (attachment.BoneIdx < 0)
+                        TeardownBoneAttachmentsUnbound++;
+                }
+            }
+        }
+
         if (animationPlayer is not null &&
             GodotObject.IsInstanceValid(animationPlayer))
         {
