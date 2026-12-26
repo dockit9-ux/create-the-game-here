@@ -44,7 +44,7 @@ These are source, import and headless test results—not final artistic approval
 
 **Not release-ready. No final APK is available from this checkpoint.**
 
-`Documentation/GODOT_RELEASE_ACCEPTANCE.json` contains 18 fail-closed release gates and the nine ordered production groups. The independent gate `complete_branching_campaign_and_final_boss` prevents the story finale from being hidden inside a generic quest gate. Every gate needs explicit evidence; an imported model, code file, shader, animation name or green source test cannot by itself approve visual quality, a complete campaign, recorded audio or device performance.
+`Documentation/GODOT_RELEASE_ACCEPTANCE.json` contains 19 fail-closed release gates and the nine ordered production groups. The independent gates `five_region_lightmap_bakes_and_reflections` and `complete_branching_campaign_and_final_boss` prevent the baked-lighting work or story finale from being hidden inside generic categories. Every gate needs explicit evidence; an imported model, code file, shader, animation name or green source test cannot by itself approve visual quality, a complete campaign, recorded audio or device performance.
 
 The Android release workflow remains locked until every required gate is accepted. Do not build or deliver an APK just because the source compiles.
 
