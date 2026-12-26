@@ -4623,6 +4623,9 @@ public partial class TestRunner : Node
             MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(root)
                 .Where(mesh => mesh.Mesh is not null)
                 .ToArray();
+            LightmapGI[] lightmapNodes = FindDescendants<LightmapGI>(root).ToArray();
+            bool lightmapNodeReady = lightmapNodes.Length == 1 &&
+                lightmapNodes[0].Name == "SettlementLightmapGI";
             int surfaceCount = 0;
             int invalidUv2SurfaceCount = 0;
             int nonStaticMeshCount = 0;
@@ -4752,7 +4755,7 @@ public partial class TestRunner : Node
             bool collisionContractReady = !requireCollision ||
                 (collisionOnlyMeshCount > 0 && taggedCollisionMeshCount > 0);
             bool ready = meshes.Length > collisionOnlyMeshCount && surfaceCount > 0 &&
-                collisionContractReady &&
+                lightmapNodeReady && collisionContractReady &&
                 invalidUv2SurfaceCount == 0 && missingUv2FormatCount == 0 &&
                 nonStaticMeshCount == 0 && collisionLightBakeErrors == 0 &&
                 visibleCollisionMeshErrors == 0;
@@ -4766,7 +4769,8 @@ public partial class TestRunner : Node
                 $"invalidUv2={invalidUv2SurfaceCount}, shortArrays={shortArraySurfaceCount}, " +
                 $"missingUv2Format={missingUv2FormatCount}, wrongUv2Type={wrongUv2TypeCount}, " +
                 $"sampleMesh={sampleMeshClass}, sampleArrayCount={sampleArrayCount}, " +
-                $"sampleFormat={sampleFormat}, nonStaticVisible={nonStaticMeshCount}, ready={ready}");
+                $"sampleFormat={sampleFormat}, nonStaticVisible={nonStaticMeshCount}, " +
+                $"lightmapNodes={lightmapNodes.Length}, lightmapNodeReady={lightmapNodeReady}, ready={ready}");
             return ready;
         }
         finally
