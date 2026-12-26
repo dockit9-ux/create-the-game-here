@@ -597,7 +597,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         if (primaryQuantity > 0)
             QuestService.Instance.RecordItemAcquired(primaryId, primaryQuantity);
         if (bonusQuantity > 0)
-            QuestService.Instance.AddProgressBySignal("world.item_acquired." + bonusId, bonusQuantity);
+            QuestService.Instance.RecordItemAcquired(bonusId, bonusQuantity);
         WorldService.Instance.RecordTreasureOpened();
         CacheOpened?.Invoke();
         PlayTreasureChestOpenPresentation();
