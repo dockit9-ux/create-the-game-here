@@ -209,6 +209,13 @@ public partial class QuestService : Node
             !HasAllCompletedCampaignDecisions)
             return;
 
+        // The ending concludes the complete five-region campaign. Side-story
+        // decisions and a final-boss flag cannot bypass a missing main chapter.
+        if (CampaignProgressionCatalog.GetSequentialCompletedCount(
+                CompletedQuests, WorldService.Instance.CompletedBosses) !=
+            CampaignProgressionCatalog.Count)
+            return;
+
         CampaignConsequenceOutcome outcome = CampaignConsequenceCatalog.Resolve(StoryChoices);
         if (!outcome.HasAllFiveDecisions || outcome.Route == CampaignEndingRoute.Unresolved)
             return;

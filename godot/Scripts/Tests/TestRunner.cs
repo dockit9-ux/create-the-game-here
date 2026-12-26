@@ -5163,17 +5163,77 @@ public partial class TestRunner : Node
         ProgressionSnapshot progressionBefore = ProgressionService.Instance.Capture();
         PlayerSnapshot playerBefore = GameState.Instance.Capture();
 
+        bool DiskSaveRoundTrip(CampaignConsequenceOutcome expected)
+        {
+            const int slot = 3;
+            string saveDirectory = Path.Combine(OS.GetUserDataDir(), "saves");
+            string primaryPath = Path.Combine(saveDirectory, $"slot_{slot}.json");
+            string[] paths =
+            [
+                primaryPath, primaryPath + ".bak",
+                primaryPath + ".tmp", primaryPath + ".bak.tmp"
+            ];
+            var originalFiles = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            foreach (string path in paths)
+                if (File.Exists(path))
+                    originalFiles[path] = File.ReadAllBytes(path);
+
+            try
+            {
+                if (!SaveService.Instance.SaveSlot(slot) ||
+                    !SaveService.Instance.HasSlot(slot) ||
+                    !File.Exists(primaryPath))
+                    return false;
+
+                GameState.Instance.Restore(playerBefore);
+                ProgressionService.Instance.Restore(progressionBefore);
+                InventoryService.Instance.Restore(inventoryBefore);
+                QuestService.Instance.Restore(questsBefore);
+                WorldService.Instance.Restore(worldBefore);
+                if (!SaveService.Instance.LoadSlot(slot))
+                    return false;
+
+                CampaignConsequenceOutcome diskOutcome =
+                    CampaignConsequenceCatalog.Resolve(QuestService.Instance.StoryChoices);
+                return diskOutcome == expected &&
+                    QuestService.Instance.HasAllCompletedCampaignDecisions &&
+                    CampaignProgressionCatalog.GetSequentialCompletedCount(
+                        QuestService.Instance.CompletedQuests,
+                        WorldService.Instance.CompletedBosses) == CampaignProgressionCatalog.Count &&
+                    WorldService.Instance.HasPersistentFlag(
+                        "campaign.route." + CampaignConsequenceCatalog.GetRouteId(expected)) &&
+                    WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
+            }
+            finally
+            {
+                foreach (string path in paths)
+                {
+                    if (File.Exists(path))
+                        File.Delete(path);
+                    if (originalFiles.TryGetValue(path, out byte[]? bytes))
+                    {
+                        Directory.CreateDirectory(saveDirectory);
+                        File.WriteAllBytes(path, bytes);
+                    }
+                }
+            }
+        }
+
         bool RunRoute(CampaignEndingRoute expectedRoute, int restorationChoices)
         {
-            // Each route begins from the same isolated campaign state. Only the
-            // five completed regional quest milestones and final boss are seeded;
-            // all decisions are committed through QuestService's real save path.
+            // Each route completes all five regional main chapters and the final
+            // boss. Permanent regional decisions then flow through the real service.
             QuestService.Instance.Restore(questsBefore);
             WorldService.Instance.Restore(worldBefore);
             InventoryService.Instance.Restore(inventoryBefore);
             ProgressionService.Instance.Restore(progressionBefore);
             GameState.Instance.Restore(playerBefore);
 
+            foreach (CampaignChapterDefinition chapter in CampaignProgressionCatalog.Chapters)
+            {
+                QuestService.Instance.CompletedQuests.Add(chapter.QuestId);
+                WorldService.Instance.CompletedBosses.Add(chapter.BossId);
+            }
             foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices)
                 QuestService.Instance.CompletedQuests.Add(choice.UnlockQuestId);
 
@@ -5189,8 +5249,7 @@ public partial class TestRunner : Node
                     recorded is null || recorded.Id != selected.Id)
                     return false;
 
-                // A decision is permanent. The opposite answer must not replace it
-                // even before a save/load cycle.
+                // A permanent choice cannot be replaced by its opposite.
                 if (index == 0)
                 {
                     string opposite = restore ? choice.Second.Id : choice.First.Id;
@@ -5204,13 +5263,14 @@ public partial class TestRunner : Node
             if (!outcome.HasAllFiveDecisions ||
                 outcome.Route != expectedRoute ||
                 outcome.DecisionsRecorded != 5 ||
+                CampaignProgressionCatalog.GetSequentialCompletedCount(
+                    QuestService.Instance.CompletedQuests,
+                    WorldService.Instance.CompletedBosses) != CampaignProgressionCatalog.Count ||
                 !WorldService.Instance.HasPersistentFlag(
                     "campaign.route." + CampaignConsequenceCatalog.GetRouteId(outcome)) ||
                 !WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked"))
                 return false;
 
-            // Exercise the same persisted snapshots used by SaveService, then
-            // restore them after clearing the live state.
             QuestSnapshot savedQuests = QuestService.Instance.Capture();
             WorldSnapshot savedWorld = WorldService.Instance.Capture();
             QuestService.Instance.Restore(questsBefore);
@@ -5220,11 +5280,12 @@ public partial class TestRunner : Node
 
             CampaignConsequenceOutcome restoredOutcome =
                 CampaignConsequenceCatalog.Resolve(QuestService.Instance.StoryChoices);
-            return restoredOutcome == outcome &&
+            bool memoryRoundTrip = restoredOutcome == outcome &&
                 QuestService.Instance.HasAllCompletedCampaignDecisions &&
                 WorldService.Instance.HasPersistentFlag(
                     "campaign.route." + CampaignConsequenceCatalog.GetRouteId(outcome)) &&
                 WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
+            return memoryRoundTrip && DiskSaveRoundTrip(outcome);
         }
 
         try
@@ -5239,24 +5300,46 @@ public partial class TestRunner : Node
             ProgressionService.Instance.Restore(progressionBefore);
             GameState.Instance.Restore(playerBefore);
 
-            // Four decisions are never enough to unlock a route, even when the
-            // final boss has already been defeated.
+            // Even all five choices plus the final boss cannot unlock an ending
+            // while the main regional campaign remains incomplete.
             foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices)
                 QuestService.Instance.CompletedQuests.Add(choice.UnlockQuestId);
             WorldService.Instance.CompletedBosses.Add("boss.rift_sovereign");
-            foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices.Take(4))
-            {
-                if (!QuestService.Instance.TryRecordStoryChoice(
-                        choice.Id, choice.First.Id, out _))
+            foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices)
+                if (!QuestService.Instance.TryRecordStoryChoice(choice.Id, choice.First.Id, out _))
                     return false;
-            }
-            CampaignConsequenceOutcome incomplete =
-                CampaignConsequenceCatalog.Resolve(QuestService.Instance.StoryChoices);
-            bool failClosed = !incomplete.HasAllFiveDecisions &&
-                incomplete.Route == CampaignEndingRoute.Unresolved &&
+
+            bool allChoicesButNoMainCampaign = QuestService.Instance.HasAllCompletedCampaignDecisions &&
+                CampaignProgressionCatalog.GetSequentialCompletedCount(
+                    QuestService.Instance.CompletedQuests,
+                    WorldService.Instance.CompletedBosses) == 0 &&
                 !WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
 
-            return restoration && balance && containment && failClosed;
+            foreach (CampaignChapterDefinition chapter in CampaignProgressionCatalog.Chapters.Take(4))
+            {
+                QuestService.Instance.CompletedQuests.Add(chapter.QuestId);
+                WorldService.Instance.CompletedBosses.Add(chapter.BossId);
+            }
+            QuestService.Instance.NotifyFinalBossDefeated();
+            bool fifthChapterStillRequired =
+                CampaignProgressionCatalog.GetSequentialCompletedCount(
+                    QuestService.Instance.CompletedQuests,
+                    WorldService.Instance.CompletedBosses) == 4 &&
+                !WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
+
+            CampaignChapterDefinition finalChapter = CampaignProgressionCatalog.Chapters[^1];
+            QuestService.Instance.CompletedQuests.Add(finalChapter.QuestId);
+            WorldService.Instance.CompletedBosses.Add(finalChapter.BossId);
+            QuestService.Instance.NotifyFinalBossDefeated();
+            bool endingUnlocksOnlyAfterFullCampaign =
+                CampaignProgressionCatalog.GetSequentialCompletedCount(
+                    QuestService.Instance.CompletedQuests,
+                    WorldService.Instance.CompletedBosses) == CampaignProgressionCatalog.Count &&
+                WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
+
+            return restoration && balance && containment &&
+                allChoicesButNoMainCampaign && fifthChapterStillRequired &&
+                endingUnlocksOnlyAfterFullCampaign;
         }
         finally
         {
