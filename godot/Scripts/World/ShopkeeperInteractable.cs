@@ -49,6 +49,12 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
     }
 
     public Vector3 StreamWorldPosition => GlobalPosition;
+    public bool IsAmbientRoutinePaused =>
+        _talking ||
+        ShopService.Instance.IsOpen ||
+        CraftingService.Instance.IsOpen ||
+        GetTree().Paused ||
+        !IsActiveRegion;
     public bool KeepStreamActive => _talking || ShopService.Instance.IsOpen;
 
     public void SetStreamingState(bool visible, bool simulationEnabled)
@@ -187,6 +193,7 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             return;
 
         _ambientRoutineClip = clip;
+        _visual.SetTalking(clip is "Talk" or "Trade" or "Present_Goods");
         _visual.Play(clip, restart);
     }
 

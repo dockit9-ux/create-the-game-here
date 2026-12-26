@@ -27,6 +27,11 @@ public partial class OriginalActorVisual : Node3D
     private AnimationPlayer? _animationPlayer;
     private Node3D? _importedRoot;
     private MeshInstance3D[] _meshes = [];
+    private Skeleton3D? _facialSkeleton;
+    private int _jawBoneIndex = -1;
+    private Quaternion _jawRestRotation = Quaternion.Identity;
+    private bool _talking;
+    private double _talkClock;
 
     public string SourceScenePath { get; private set; } = "";
     public string CurrentClip { get; private set; } = "";
@@ -101,6 +106,14 @@ public partial class OriginalActorVisual : Node3D
                     _clips.Add(canonical, importedName);
             }
         }
+
+        _facialSkeleton = FindDescendants<Skeleton3D>(root)
+            .FirstOrDefault(skeleton => skeleton.FindBone("Jaw") >= 0);
+        _jawBoneIndex = _facialSkeleton?.FindBone("Jaw") ?? -1;
+        if (_facialSkeleton is not null && _jawBoneIndex >= 0)
+            _jawRestRotation = _facialSkeleton.GetBonePoseRotation(_jawBoneIndex);
+        _talking = false;
+        _talkClock = 0;
 
         bool hasSkinnedGeometry = _meshes.Any(mesh => mesh.Skin is not null);
         if (_meshes.Length == 0 || !hasSkinnedGeometry || _animationPlayer is null ||
@@ -184,6 +197,37 @@ public partial class OriginalActorVisual : Node3D
         return true;
     }
 
+    public void SetTalking(bool talking)
+    {
+        if (_talking == talking)
+            return;
+        _talking = talking;
+        if (!talking)
+            RestoreJawPose();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_talking || _facialSkeleton is null ||
+            !GodotObject.IsInstanceValid(_facialSkeleton) ||
+            _jawBoneIndex < 0 || !IsLoaded)
+            return;
+
+        _talkClock += Math.Max(0d, delta);
+        float syllable = .5f + .5f * Mathf.Sin((float)_talkClock * 11.5f);
+        float angle = Mathf.DegToRad(1.8f + syllable * 4.2f);
+        Quaternion articulation = new(Vector3.Right, angle);
+        _facialSkeleton.SetBonePoseRotation(_jawBoneIndex, _jawRestRotation * articulation);
+    }
+
+    private void RestoreJawPose()
+    {
+        if (_facialSkeleton is not null &&
+            GodotObject.IsInstanceValid(_facialSkeleton) &&
+            _jawBoneIndex >= 0)
+            _facialSkeleton.SetBonePoseRotation(_jawBoneIndex, _jawRestRotation);
+    }
+
     public void Stop()
     {
         if (_animationPlayer is not null &&
@@ -201,6 +245,8 @@ public partial class OriginalActorVisual : Node3D
     /// </summary>
     public void ReleaseForSceneTeardown()
     {
+        _talking = false;
+        RestoreJawPose();
         Node3D? importedRoot = _importedRoot;
         AnimationPlayer? animationPlayer = _animationPlayer;
         if (animationPlayer is not null &&
@@ -241,6 +287,10 @@ public partial class OriginalActorVisual : Node3D
         _meshes = [];
         _animationPlayer = null;
         _importedRoot = null;
+        _facialSkeleton = null;
+        _jawBoneIndex = -1;
+        _talking = false;
+        _talkClock = 0;
         CurrentClip = "";
         SourceScenePath = "";
     }

@@ -127,12 +127,52 @@ public partial class WorldService : Node
             RegionSceneCatalog.HasOriginalAssets(id);
     }
 
-    public bool EnterRegion(string regionId)
+    public bool CanEnterRegion(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
         RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(item => item.Id == id);
         if (region is null || !HasOriginalEnvironment(id) ||
             GameState.Instance.Level < region.UnlockLevel)
+            return false;
+
+        if (id == GameState.Instance.CurrentRegion)
+            return true;
+
+        IReadOnlyList<EchoesOfTheRift.Systems.CampaignChapterDefinition> chapters =
+            CampaignChapterJournal.Chapters;
+        int targetIndex = -1;
+        for (int index = 0; index < chapters.Count; index++)
+        {
+            if (string.Equals(chapters[index].RegionId, id, StringComparison.Ordinal))
+            {
+                targetIndex = index;
+                break;
+            }
+        }
+        if (targetIndex < 0)
+            return false;
+        if (targetIndex == 0)
+            return true;
+
+        QuestService? quests = QuestService.Instance;
+        if (quests is null || !GodotObject.IsInstanceValid(quests))
+            return false;
+
+        for (int index = 0; index < targetIndex; index++)
+        {
+            EchoesOfTheRift.Systems.CampaignChapterDefinition previous = chapters[index];
+            if (!quests.CompletedQuests.Contains(previous.MainQuestId) ||
+                !CompletedBosses.Contains(previous.BossId) ||
+                !quests.StoryChoices.ContainsKey(previous.StoryChoiceId))
+                return false;
+        }
+        return true;
+    }
+
+    public bool EnterRegion(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        if (!CanEnterRegion(id))
             return false;
 
         if (id == GameState.Instance.CurrentRegion)

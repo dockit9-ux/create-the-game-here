@@ -34,6 +34,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private DialogueLine? _regionalEventReaction;
     private DialogueLine? _campaignEndingReaction;
     private bool _offeringQuest;
+    private bool _offeringNarrativeChoice;
+    private NarrativeChoiceDefinition? _pendingNarrativeChoice;
     private bool _showingResult;
     private bool _treeWasPaused;
     private OriginalActorVisual? _actorVisual;
