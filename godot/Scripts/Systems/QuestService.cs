@@ -107,6 +107,8 @@ public partial class QuestService : Node
         InventoryService.Instance.AddCurrency(option.CurrencyReward);
         if (!InventoryService.Instance.AddItem(option.RewardItemId, option.RewardItemQuantity))
             InventoryService.Instance.AddCurrency(25 * option.RewardItemQuantity);
+        else
+            QuestSignalBus.Publish("world.item_acquired." + option.RewardItemId, option.RewardItemQuantity);
 
         selectedOption = option;
         QuestUpdated?.Invoke(definition.UnlockQuestId);

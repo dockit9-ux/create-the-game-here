@@ -42,9 +42,9 @@ def test_rune_steps_are_stable_contiguous_and_persisted():
 def test_treasure_caches_remain_sealed_until_their_rune_route_is_complete():
     interactable = read("godot/Scripts/World/WorldInteractable.cs")
     composer = read("godot/Scripts/World/RegionalInteriorTreasureCacheComposer.cs")
-    assert "AreRequiredRunesCompleted() && CanAcceptChestRewards()" in interactable
     assert "RequiredRunePuzzleId" in interactable
     assert "RequiredRuneCount" in interactable
+    assert "if (_cacheOpened || !AreRequiredRunesCompleted() || !CanAcceptChestRewards())" in interactable
     assert "GetRequiredRunePrompt(english)" in interactable
     assert "Chest sealed — complete the ancient rune sequence" in interactable
     assert "الصندوق مختوم — أكمل تسلسل الأحجار القديمة" in interactable

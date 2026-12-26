@@ -124,10 +124,10 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.Shrine => !RegionTransitionInProgress &&
                 GameCatalog.MapLocations.Any(location =>
                     location.Id == Identifier && location.Kind == MapLocationKind.Shrine),
-            InteractableKind.Chest => !_cacheOpened && AreRequiredRunesCompleted() && CanAcceptChestRewards(),
+            InteractableKind.Chest => !_cacheOpened && CanAcceptChestRewards(),
             InteractableKind.RunePedestal => !WorldPersistentState.Instance.IsMechanismActivated(Identifier) &&
                 RuneSequenceLength >= 2 &&
-                RuneSequenceIndex == GetRuneSequenceProgress(RunePuzzleId, RuneSequenceLength),
+                GetRuneSequenceProgress(RunePuzzleId, RuneSequenceLength) < RuneSequenceLength,
             InteractableKind.Resource => CanAcceptResource(),
             InteractableKind.Campfire => NeedsCampfireRest(),
             InteractableKind.LockedDoor => !_doorOpening &&
@@ -566,7 +566,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 
     private bool OpenCache()
     {
-        if (_cacheOpened || !CanAcceptChestRewards())
+        if (_cacheOpened || !AreRequiredRunesCompleted() || !CanAcceptChestRewards())
             return false;
 
         InventoryService inventory = InventoryService.Instance;
