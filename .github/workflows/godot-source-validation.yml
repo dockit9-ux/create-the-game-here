@@ -364,10 +364,20 @@ jobs:
         if: steps.region-art.outputs.ready == 'true'
         shell: bash
         run: |
-          set -o pipefail
-          "$GODOT_BIN" --headless --verbose --path godot res://scenes/test_runner.tscn --quit-after 1200 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
-          grep -q "GODOT_TESTS_PASSED=" "$RUNNER_TEMP/godot-tests.log"
-          grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"
+          set -euo pipefail
+          set +e
+          "$GODOT_BIN" --headless --path godot res://scenes/test_runner.tscn --quit-after 1200 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
+          GODOT_EXIT=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$GODOT_EXIT" -ne 0 ] || ! grep -q "GODOT_TESTS_PASSED=" "$RUNNER_TEMP/godot-tests.log" || ! grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"; then
+            echo "Godot gameplay/save acceptance failed (exit=$GODOT_EXIT)."
+            echo "Showing the final 200 lines of the captured test log:"
+            tail -n 200 "$RUNNER_TEMP/godot-tests.log"
+            exit 1
+          fi
+
+          grep -E "GODOT_TESTS_PASSED=|GODOT_TESTS_FAILED=" "$RUNNER_TEMP/godot-tests.log"
 
       - name: Report pending additive AAA art import
         if: steps.region-art.outputs.ready != 'true'
