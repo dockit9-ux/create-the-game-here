@@ -132,7 +132,7 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn('const string poolKey = "tests/old-lease-safe"', runner)
         self.assertIn('const string poolKey = "tests/pool-lease"', runner)
         self.assertEqual(runner.count("pool.ForgetPoolKey(poolKey)"), 2)
-        self.assertIn("RuntimeObjectPool.Instance.ClearForShutdown()", runner)
+        self.assertIn("runtimePool?.ClearForShutdown()", runner)
         self.assertIn("pooledInstancesReleased={pooledInstancesReleased}", runner)
 
     def test_test_runner_releases_impact_and_procedural_pbr_resource_caches(self):
