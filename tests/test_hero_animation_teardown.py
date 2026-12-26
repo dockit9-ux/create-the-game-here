@@ -27,6 +27,13 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", source)
         self.assertNotIn("            model.Free();\n        }\n    }\n\n    private bool TestPlayerSceneDependencies()", source)
 
+    def test_original_actor_visual_releases_packed_scene_wrapper_after_instantiate(self):
+        source = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+        self.assertIn("PackedScene? packed = ResourceLoader.Load<PackedScene>(path)", source)
+        self.assertIn("instance = packed?.Instantiate()", source)
+        self.assertIn("packed?.Dispose()", source)
+        self.assertLess(source.index("instance = packed?.Instantiate()"), source.index("packed?.Dispose()"))
+
     def test_original_actor_visual_clears_animation_path_caches_before_tree_detach(self):
         source = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         self.assertIn("public void ReleaseForSceneTeardown()", source)
