@@ -2836,8 +2836,6 @@ public partial class TestRunner : Node
         Check(TestUnityLegacySaveV8Migration(),
             "unity_schema_v8_real_save_file_migrates_all_progression_inventory_quest_world_and_mobile_settings_without_losing_source");
 
-        GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
-
         // Flush queued nodes, physics shapes and renderer instances before the
         // headless test process exits. Short-lived presentation used by an assertion
         // is freed explicitly immediately after that assertion.
@@ -2871,6 +2869,15 @@ public partial class TestRunner : Node
         await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
+        Check(Actors.OriginalActorVisual.TeardownBoneAttachmentsObserved > 0 &&
+            Actors.OriginalActorVisual.TeardownBoneAttachmentsUnbound ==
+                Actors.OriginalActorVisual.TeardownBoneAttachmentsObserved,
+            "all_imported_bone_attachments_unbind_before_their_skeleton_leaves_the_scene_tree");
+        Check(Actors.OriginalActorVisual.TeardownRootFreeAttempts > 0 &&
+            Actors.OriginalActorVisual.TeardownRootsStillValidAfterFree == 0 &&
+            Actors.OriginalActorVisual.TeardownAnimationPlayersStillValidAfterFree == 0,
+            "imported_actor_subtrees_and_animation_players_are_destroyed_on_teardown");
+
         int releasedPbrSets = Editor.EotrProceduralPbrTextureFactory.ClearCachedTextureSets();
         long managedMemoryBytes = global::System.GC.GetTotalMemory(false);
         GD.Print($"[EOTR][TEST_CLEANUP] queued={fixtures.Length}; " +
@@ -2880,8 +2887,11 @@ public partial class TestRunner : Node
             $"actorRootsAlreadyQueued={Actors.OriginalActorVisual.TeardownRootsAlreadyQueued}; " +
             $"actorRootsStillValidAfterFree={Actors.OriginalActorVisual.TeardownRootsStillValidAfterFree}; " +
             $"actorPlayersStillValidAfterFree={Actors.OriginalActorVisual.TeardownAnimationPlayersStillValidAfterFree}; " +
+            $"boneAttachmentsObserved={Actors.OriginalActorVisual.TeardownBoneAttachmentsObserved}; " +
+            $"boneAttachmentsUnbound={Actors.OriginalActorVisual.TeardownBoneAttachmentsUnbound}; " +
             $"remaining={GetChildCount()}; pbrTextureSetsReleased={releasedPbrSets}; " +
             $"managedMemory={managedMemoryBytes} bytes.");
+        GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
         tree.Quit(_failed == 0 ? 0 : 1);
     }
 
