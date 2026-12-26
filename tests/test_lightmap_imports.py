@@ -204,6 +204,19 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("git add godot/scenes/generated/regions", workflow)
         self.assertIn("without an apk export", workflow.lower())
 
+    def test_lightmap_bake_scene_switch_retries_are_throttled_and_bounded(self):
+        plugin = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
+        start = plugin.index("private async Task<Node> OpenAndSelectBakeScene(")
+        end = plugin.index("private async void BakeAllFiveRegionLightmaps()", start)
+        helper = plugin[start:end]
+        self.assertIn("const int retryIntervalFrames = 120", helper)
+        self.assertIn("const int maximumOpenAttempts = 5", helper)
+        self.assertIn("frame >= nextOpenAttemptFrame && openAttempts < maximumOpenAttempts", helper)
+        self.assertIn("nextOpenAttemptFrame = frame + retryIntervalFrames", helper)
+        self.assertIn("editor.OpenSceneFromPath(scenePath)", helper)
+        self.assertNotIn("frame % 12 == 0", helper)
+        self.assertIn("for (int frame = 0; frame < 3600; frame++)", helper)
+
     def test_runtime_pbr_maps_retain_astc_or_etc2_without_rgba_expansion_and_dispose_images(self):
         factory = (ROOT / "godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs").read_text(encoding="utf-8")
         self.assertIn("private static Texture2D CreateRuntimeTexture(", factory)
