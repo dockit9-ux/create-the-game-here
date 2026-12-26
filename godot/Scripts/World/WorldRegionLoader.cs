@@ -212,7 +212,17 @@ public partial class WorldRegionLoader : Node
             return;
         }
 
-        Node? instance = packed.Instantiate();
+        Node? instance = null;
+        try
+        {
+            instance = packed.Instantiate();
+        }
+        finally
+        {
+            // ResourceLoader owns the cached region resource; this local managed
+            // PackedScene wrapper is temporary and must not survive a region swap.
+            packed.Dispose();
+        }
         if (instance is not Node3D regionRoot)
         {
             instance?.QueueFree();
