@@ -35,8 +35,9 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         )
         for clip in required:
             self.assertIn('add_action(rig, "' + clip + '"', self.generator)
-        self.assertIn("for form_name, object_name, base_color, aura_color, metal_color, style in FORM_SPECS",
-                      self.generator)
+        self.assertIn("for spec in FORM_SPECS", self.generator)
+        self.assertIn("form_name, object_name, base_color, aura_color, metal_color, style = spec", self.generator)
+        self.assertIn("append_hero_asset(manifest, output, hero_dir, spec, \"skinned-character\")", self.generator)
 
     def test_animation_driver_resolves_every_weapon_category_and_sword_combo_step(self):
         mappings = (
@@ -110,7 +111,10 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
             self.assertIn('"eotr_weapon_style"] = "' + style + '"', self.generator)
             self.assertIn('"style": "' + style + '"', self.generator)
         self.assertIn('"weapon_visuals": weapon_specs', self.generator)
-        self.assertIn("export_fbx(filepath, [rig, mesh] + weapon_meshes +", self.generator)
+        self.assertIn("def append_hero_asset(", self.generator)
+        self.assertIn("export_fbx(", self.generator)
+        self.assertIn("[rig, mesh] + weapon_meshes +", self.generator)
+        self.assertIn("include_animation=True", self.generator)
 
     def test_equipment_service_swaps_exactly_one_original_weapon_mesh_and_restores_on_form_change(self):
         self.assertIn("CacheWeaponVisuals(originalModel)", self.driver)
