@@ -49,6 +49,24 @@ public partial class OriginalActorVisual : Node3D
     /// </summary>
     public static void VerifyTeardownAfterSceneFrames()
     {
+        Node[] remainingNodes = PendingImportedNodes
+            .Where(GodotObject.IsInstanceValid)
+            .ToArray();
+        string remainingByType = string.Join(", ", remainingNodes
+            .GroupBy(node => node.GetClass().ToString())
+            .OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => $"{group.Key}={group.Count()}"));
+        string remainingSamples = string.Join(" | ", remainingNodes.Take(24).Select(node =>
+        {
+            Node? parent = node.GetParent();
+            Node? owner = node.Owner;
+            return $"{node.GetClass()}:{node.Name};inside={node.IsInsideTree()};queued={node.IsQueuedForDeletion()};" +
+                $"parent={(parent is not null && GodotObject.IsInstanceValid(parent) ? parent.GetClass() + "/" + parent.Name : "null")};" +
+                $"owner={(owner is not null && GodotObject.IsInstanceValid(owner) ? owner.GetClass() + "/" + owner.Name : "null")}";
+        }));
+        GD.Print($"[EOTR][ACTOR_TEARDOWN_REMAINDERS] nodes={remainingNodes.Length}; " +
+            $"types={remainingByType}; samples={remainingSamples}.");
+
         foreach (Node3D root in PendingImportedRoots)
             if (GodotObject.IsInstanceValid(root))
                 TeardownRootsStillValidAfterFree++;
