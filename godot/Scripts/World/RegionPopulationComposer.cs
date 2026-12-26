@@ -37,10 +37,14 @@ public static class RegionPopulationComposer
         PackedScene? bossTemplate = ResourceLoader.Load<PackedScene>("res://scenes/actors/boss.tscn");
         if (enemyTemplate is null || bossTemplate is null)
         {
+            enemyTemplate?.Dispose();
+            bossTemplate?.Dispose();
             failure = "Enemy or boss controller scene is missing.";
             return false;
         }
 
+        try
+        {
         var created = new List<Node>();
         int enemyCount = 0;
         int bossCount = 0;
@@ -260,6 +264,17 @@ public static class RegionPopulationComposer
         GD.Print($"[EOTR][WORLD] Original region population accepted for '{region.Id}': " +
             $"{enemyCount} enemies, {bossCount} active boss, {npcCount} NPCs, {shopkeeperCount} shopkeepers.");
         return true;
+        }
+        finally
+        {
+            // These controller scenes are temporary templates: each region owns
+            // the instantiated enemy/boss nodes, not another reference to the
+            // PackedScene wrappers. Always release the wrappers on success and on
+            // every early Fail(...) return so repeated region composition cannot
+            // retain imported scene resources until process shutdown.
+            enemyTemplate.Dispose();
+            bossTemplate.Dispose();
+        }
     }
 
     private static Vector3 ResolveWorkOffset(string role, float phase)
