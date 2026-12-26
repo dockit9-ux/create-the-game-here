@@ -2906,6 +2906,10 @@ public partial class TestRunner : Node
         await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
+        // Only verify object destruction after queued SceneTree deletion and
+        // renderer/physics frames have completed; QueueFree itself is not proof.
+        Actors.OriginalActorVisual.VerifyTeardownAfterSceneFrames();
+
         Check(Actors.OriginalActorVisual.TeardownBoneAttachmentsObserved > 0 &&
             Actors.OriginalActorVisual.TeardownBoneAttachmentsUnbound ==
                 Actors.OriginalActorVisual.TeardownBoneAttachmentsObserved &&
