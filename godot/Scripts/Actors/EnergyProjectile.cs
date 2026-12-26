@@ -11,8 +11,6 @@ public partial class EnergyProjectile : Area3D, IPooledObject
     private static PackedScene? _packedScene;
     private static SphereMesh? _sharedMesh;
     private static StandardMaterial3D? _sharedMaterial;
-    private static readonly Dictionary<string, StandardMaterial3D> VisualMaterialCache =
-        new(StringComparer.OrdinalIgnoreCase);
 
     private Vector3 _direction;
     private Vector3 _velocity;
@@ -26,62 +24,11 @@ public partial class EnergyProjectile : Area3D, IPooledObject
     private int _piercesRemaining;
     private bool _hostile;
     private string _impactStyle = "energy_weapon";
-    private string _impactFormId = "";
     private bool _resolved;
     private readonly HashSet<ulong> _hitTargets = new();
 
     private MeshInstance3D _visual = null!;
     private CollisionShape3D _collision = null!;
-
-    public static Color ResolveProjectileColor(
-        string weaponStyle, string formId = "", bool hostile = false)
-    {
-        if (hostile || string.IsNullOrWhiteSpace(formId))
-            return new Color(.05f, .45f, 1f, .82f);
-
-        Color accent = HeroPresentationProfiles.ResolveWeaponTrailColor(formId, weaponStyle);
-        return new Color(accent.R, accent.G, accent.B, .84f);
-    }
-
-    private static StandardMaterial3D ResolveProjectileMaterial(
-        string weaponStyle, string formId, bool hostile)
-    {
-        if (hostile || string.IsNullOrWhiteSpace(formId))
-        {
-            return _sharedMaterial ??= new StandardMaterial3D
-            {
-                AlbedoColor = new Color(.05f, .45f, 1f, .82f),
-                EmissionEnabled = true,
-                Emission = new Color(.03f, .26f, 1f),
-                EmissionEnergyMultiplier = 2.4f,
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha
-            };
-        }
-
-        string canonicalForm = HeroPresentationProfiles.ResolveFormId(formId);
-        string style = string.IsNullOrWhiteSpace(weaponStyle)
-            ? "single_sword"
-            : weaponStyle.Trim().ToLowerInvariant();
-        string cacheKey = canonicalForm + "|" + style;
-        if (VisualMaterialCache.TryGetValue(cacheKey, out StandardMaterial3D? cached))
-            return cached;
-
-        Color color = ResolveProjectileColor(style, canonicalForm);
-        var material = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            AlbedoColor = color,
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            EmissionEnabled = true,
-            Emission = new Color(color.R, color.G, color.B, 1f),
-            EmissionEnergyMultiplier = 2.65f,
-            Roughness = .34f
-        };
-        VisualMaterialCache.Add(cacheKey, material);
-        return material;
-    }
-
-    public static int CachedVisualMaterialCount => VisualMaterialCache.Count;
 
     public override void _Ready()
     {
@@ -89,7 +36,13 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         _visual = new MeshInstance3D
         {
             Mesh = _sharedMesh ??= new SphereMesh { Radius = .5f, Height = 1f },
-            MaterialOverride = ResolveProjectileMaterial("", "", hostile: true)
+            MaterialOverride = _sharedMaterial ??= new StandardMaterial3D
+            {
+                AlbedoColor = new Color(.05f,.45f,1,.8f),
+                EmissionEnabled = true,
+                Emission = new Color(.03f,.26f,1),
+                EmissionEnergyMultiplier = 2.4f
+            }
         };
         AddChild(_visual);
 
@@ -108,7 +61,7 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         float speed, float radius, float range = 24f, int pierceCount = 0,
         bool hostile = false, float gravity = 0, float lifetime = 0,
         float knockback = 0, Node3D? source = null,
-        string impactStyle = "energy_weapon", string impactFormId = "")
+        string impactStyle = "energy_weapon")
     {
         if (parent is null || !GodotObject.IsInstanceValid(parent)) return;
 
@@ -126,12 +79,12 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         }
 
         projectile.Configure(direction, damage, speed, radius, range, pierceCount,
-            hostile, gravity, lifetime, knockback, source, impactStyle, impactFormId);
+            hostile, gravity, lifetime, knockback, source, impactStyle);
     }
 
     private void Configure(Vector3 direction, float damage, float speed, float radius,
         float range, int pierceCount, bool hostile, float gravity, float lifetime,
-        float knockback, Node3D? source, string impactStyle, string impactFormId)
+        float knockback, Node3D? source, string impactStyle)
     {
         _direction = direction.LengthSquared() > .0001f ? direction.Normalized() : -GlobalBasis.Z;
         _damage = Math.Max(0, damage);
@@ -145,11 +98,6 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         _piercesRemaining = Math.Max(0, pierceCount);
         _hostile = hostile;
         _impactStyle = string.IsNullOrWhiteSpace(impactStyle) ? "energy_weapon" : impactStyle.Trim();
-        _impactFormId = string.IsNullOrWhiteSpace(impactFormId)
-            ? ""
-            : HeroPresentationProfiles.ResolveFormId(impactFormId);
-        _visual.MaterialOverride = ResolveProjectileMaterial(
-            _impactStyle, _impactFormId, _hostile);
         _resolved = false;
         _hitTargets.Clear();
 
@@ -203,8 +151,6 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         _resolved = true;
         _hitTargets.Clear();
         _source = null;
-        _impactFormId = "";
-        _impactStyle = "energy_weapon";
         _gravity = 0;
         _remainingLifetime = 0;
         _knockback = 0;
@@ -226,8 +172,7 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         {
             enemy.ReceiveDamage(new DamageInfo(_damage, GlobalPosition, _direction, _source));
             CombatImpactFeedback.Spawn(
-                GetTree().CurrentScene, GlobalPosition, _direction, _impactStyle,
-                formId: _impactFormId);
+                GetTree().CurrentScene, GlobalPosition, _direction, _impactStyle);
             if (_knockback > 0 && _direction.LengthSquared() > .001f)
                 enemy.ApplyKnockback(_direction, _knockback);
             if (_piercesRemaining > 0)
@@ -241,8 +186,7 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         {
             destructible.ReceiveDamage(new DamageInfo(_damage, GlobalPosition, _direction, _source));
             CombatImpactFeedback.Spawn(
-                GetTree().CurrentScene, GlobalPosition, _direction, _impactStyle,
-                formId: _impactFormId);
+                GetTree().CurrentScene, GlobalPosition, _direction, _impactStyle);
             Despawn();
         }
         else if (body is StaticBody3D)
@@ -258,28 +202,8 @@ public partial class EnergyProjectile : Area3D, IPooledObject
     private void Despawn()
     {
         if (_resolved) return;
-
-        // Physics signals run while the physics server is flushing callbacks.
-        // Do not reparent this Area3D from inside BodyEntered/AreaEntered: doing so
-        // can invalidate the scene-tree child table during the physics flush.
-        // Disable further contacts immediately, then release the node on the
-        // deferred main-thread queue after the signal callback has returned.
         _resolved = true;
-        Monitoring = false;
-        Monitorable = false;
-        CollisionLayer = 0;
-        CollisionMask = 0;
-        SetPhysicsProcess(false);
-        Callable.From(ReturnToPoolDeferred).CallDeferred();
-    }
-
-    private void ReturnToPoolDeferred()
-    {
-        if (!GodotObject.IsInstanceValid(this))
-            return;
-
-        RuntimeObjectPool? pool = RuntimeObjectPool.Instance;
-        if (pool is null || !GodotObject.IsInstanceValid(pool) || !pool.Return(this))
+        if (RuntimeObjectPool.Instance is null || !RuntimeObjectPool.Instance.Return(this))
             QueueFree();
     }
 }

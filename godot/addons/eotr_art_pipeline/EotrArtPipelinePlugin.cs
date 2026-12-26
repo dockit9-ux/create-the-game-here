@@ -1,8 +1,5 @@
 using Godot;
-using System.Text.Json;
-using System.Security.Cryptography;
-using System.Text;
-using EchoesOfTheRift.Core;
+using EchoesOfTheRift.World;
 using GodotFileAccess = global::Godot.FileAccess;
 
 namespace EchoesOfTheRift.Editor;
@@ -18,11 +15,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private const string MobileSettingsMenuItem = "EOTR/Project/Validate Android Input and Mobile Renderer";
     private const string PremiumThemeMenuItem = "EOTR/UI/Generate and Validate Premium Mobile Theme";
     private const string PremiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
-    private const string BakeMenuPrefix = "EOTR/Lighting/Open and Select Bake Scene - ";
-    private string _pendingLightmapScenePath = "";
-    private const string VerdantBakeScenePath = "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn";
-    private const string ArabicFontPath = "res://fonts/NotoSansArabic-Variable.ttf";
-    private static bool _arabicFontWaitLogged;
+    private const string ArabicFontPath = "res://assets/fonts/NotoSansArabic-Variable.ttf";
     private EotrScenePostImportPlugin? _postImport;
     private EditorFileSystem? _editorFileSystem;
     private bool _autoBuildPending;
@@ -39,17 +32,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     private const string HeroFolder = "res://art/characters/";
     private const string VerdantFolder = "res://art/verdant_reach/";
-    private const string VerdantSettlementFolder = "res://art/regions_aaa/verdant_reach/";
     private const string GeneratedCharactersFolder = "res://scenes/generated/characters/";
     private const string GeneratedRegionsFolder = "res://scenes/generated/regions/";
-    private const string VerdantSettlementPrefix = "EOTR_VerdantReach_Settlement";
-
-    private static readonly string[] SettlementLodFiles =
-    [
-        "{0}_Environment_LOD0.fbx",
-        "{0}_Environment_LOD1.fbx",
-        "{0}_Environment_LOD2.fbx"
-    ];
 
     private sealed record RegionArtSpec(string Id, string ShortName, string SourceFolder);
 
@@ -120,7 +104,6 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         AddToolMenuItem(MenuItem, Callable.From(ValidateAndBuildDerivedScenes));
         AddToolMenuItem(MobileSettingsMenuItem, Callable.From(ValidateMobileProjectSettings));
         AddToolMenuItem(PremiumThemeMenuItem, Callable.From(GeneratePremiumMobileTheme));
-        AddLightmapBakeSceneMenuItems();
 
         // Wait until Godot has finished the initial filesystem scan and FBX import.
         // The first idle editor frame then builds scenes automatically from the
@@ -137,8 +120,6 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         RemoveToolMenuItem(MenuItem);
         RemoveToolMenuItem(MobileSettingsMenuItem);
         RemoveToolMenuItem(PremiumThemeMenuItem);
-        RemoveLightmapBakeSceneMenuItems();
-        _pendingLightmapScenePath = "";
         if (_postImport is not null)
         {
             RemoveScenePostImportPlugin(_postImport);
@@ -149,12 +130,6 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     public override void _Process(double delta)
     {
-        if (!string.IsNullOrWhiteSpace(_pendingLightmapScenePath))
-        {
-            SelectPendingLightmapNode();
-            return;
-        }
-
         if (!_autoBuildPending || _autoBuildCompleted || _editorFileSystem is null)
             return;
 
@@ -175,107 +150,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         SetProcess(false);
     }
 
-    private static readonly (string RegionLabel, string ScenePath)[] LightmapBakeScenes =
-    [
-        ("Verdant Reach", VerdantBakeScenePath),
-        ("Ember Scar", "res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn"),
-        ("Frostveil", "res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn"),
-        ("Drowned Mire", "res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn"),
-        ("Hollow Citadel", "res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn")
-    ];
-
-    private void AddLightmapBakeSceneMenuItems()
-    {
-        foreach ((string regionLabel, string scenePath) in LightmapBakeScenes)
-        {
-            string menuItem = BakeMenuPrefix + regionLabel;
-            AddToolMenuItem(menuItem,
-                Callable.From(() => OpenLightmapBakeScene(scenePath, regionLabel)));
-        }
-    }
-
-    private void RemoveLightmapBakeSceneMenuItems()
-    {
-        foreach ((string regionLabel, _) in LightmapBakeScenes)
-            RemoveToolMenuItem(BakeMenuPrefix + regionLabel);
-    }
-
-    private void OpenLightmapBakeScene(string scenePath, string regionLabel)
-    {
-        if (!GodotFileAccess.FileExists(scenePath))
-        {
-            GD.PushError(
-                $"[EOTR][LIGHTMAP_ASSISTANT] Generated bake scene for {regionLabel} is missing. " +
-                "Run EOTR/Art/Validate Original Assets and Build Derived Scenes first.");
-            return;
-        }
-
-        _pendingLightmapScenePath = scenePath;
-        EditorInterface.Singleton.OpenSceneFromPath(scenePath);
-        SetProcess(true);
-        GD.Print(
-            $"[EOTR][LIGHTMAP_ASSISTANT] Opening {regionLabel}. " +
-            "The plugin will select SettlementLightmapGI when the scene finishes loading.");
-    }
-
-    private void SelectPendingLightmapNode()
-    {
-        Node? root = EditorInterface.Singleton.GetEditedSceneRoot();
-        if (root is null ||
-            !string.Equals(root.SceneFilePath, _pendingLightmapScenePath, StringComparison.Ordinal))
-            return;
-
-        LightmapGI? lightmap = FindDescendants<LightmapGI>(root)
-            .FirstOrDefault(node => node.Name == "SettlementLightmapGI");
-        if (lightmap is null)
-        {
-            GD.PushError(
-                $"[EOTR][LIGHTMAP_ASSISTANT] '{_pendingLightmapScenePath}' has no SettlementLightmapGI node.");
-            _pendingLightmapScenePath = "";
-            SetProcess(false);
-            return;
-        }
-
-        EditorInterface.Singleton.EditNode(lightmap);
-        int staticMeshes = FindDescendants<MeshInstance3D>(root)
-            .Count(mesh => mesh.HasMeta("eotr_lightmap_static_candidate") &&
-                mesh.Mesh is not null && HasValidLightmapUv2(mesh.Mesh));
-        int staticLights = FindDescendants<Light3D>(root)
-            .Count(light => light.Get("light_bake_mode").AsInt32() == 1);
-        int reflectionProbes = FindDescendants<ReflectionProbe>(root)
-            .Count(probe => probe.HasMeta("eotr_settlement_building_id"));
-        int bakedUsers = lightmap.LightData?.GetUserCount() ?? 0;
-        string status = lightmap.HasMeta("eotr_lightmap_bake_status")
-            ? lightmap.GetMeta("eotr_lightmap_bake_status").AsString()
-            : "status-missing";
-
-        GD.Print(
-            $"[EOTR][LIGHTMAP_ASSISTANT] selected={lightmap.GetPath()}; " +
-            $"uv2StaticMeshes={staticMeshes}; staticLights={staticLights}; " +
-            $"reflectionProbes={reflectionProbes}; bakedUsers={bakedUsers}; status={status}.");
-        GD.Print(
-            "[EOTR][LIGHTMAP_ASSISTANT] Select Bake Lightmaps in the 3D editor toolbar, " +
-            "wait for the bake to finish, then save the scene. This helper does not fabricate or " +
-            "invoke private editor bake APIs.");
-
-        _pendingLightmapScenePath = "";
-        SetProcess(false);
-    }
-
     private static bool AllOriginalSourcesImported()
     {
-        // The first editor scan may finish before the font importer has registered
-        // the TTF loader. Do not call GD.Load<FontFile> until the resource is visible.
-        if (!ResourceLoader.Exists(ArabicFontPath, "FontFile"))
-        {
-            if (!_arabicFontWaitLogged)
-            {
-                GD.Print("[EOTR][UI] Waiting for the embedded Noto Sans Arabic font import.");
-                _arabicFontWaitLogged = true;
-            }
-            return false;
-        }
-
         foreach (var hero in Heroes)
         {
             if (!ResourceLoader.Exists(HeroFolder + hero.FileName, "PackedScene"))
@@ -294,14 +170,6 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene")))
             return false;
 
-        if (!SettlementLodFiles.Select(fileName =>
-                string.Format(fileName, VerdantSettlementPrefix))
-            .Append(VerdantSettlementPrefix + "_TerrainCollision.fbx")
-            .All(fileName =>
-                GodotFileAccess.FileExists(VerdantSettlementFolder + fileName) &&
-                ResourceLoader.Exists(VerdantSettlementFolder + fileName, "PackedScene")))
-            return false;
-
         // All five worlds are now release-required: each must contain its
         // original LOD0/1/2 and terrain collision batch before any derived art
         // scenes are generated. Missing source files never silently skip a region.
@@ -309,11 +177,6 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         {
             string[] required = RequiredRegionFiles
                 .Select(pattern => string.Format(pattern, region.ShortName))
-                .ToArray();
-            string settlementPrefix = $"EOTR_{region.ShortName}_AAA_Settlement";
-            string[] requiredSettlements = SettlementLodFiles
-                .Select(pattern => string.Format(pattern, settlementPrefix))
-                .Append(settlementPrefix + "_TerrainCollision.fbx")
                 .ToArray();
 
             string[] requiredChunks = (
@@ -324,9 +187,6 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (!required.All(fileName =>
                 GodotFileAccess.FileExists(region.SourceFolder + fileName) &&
                 ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")) ||
-                !requiredSettlements.All(fileName =>
-                    GodotFileAccess.FileExists(region.SourceFolder + fileName) &&
-                    ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")) ||
                 !requiredChunks.All(fileName =>
                     GodotFileAccess.FileExists(region.SourceFolder + fileName) &&
                     ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")))
@@ -341,6 +201,44 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         }
 
         _regionAssetsWaitLogged = false;
+
+        string[] requiredStoryGateAssets =
+        [
+            RegionalStoryGateComposer.FrameAssetPath,
+            RegionalStoryGateComposer.LeafAssetPath
+        ];
+        if (!requiredStoryGateAssets.All(path =>
+            GodotFileAccess.FileExists(path) && ResourceLoader.Exists(path, "PackedScene")))
+        {
+            GD.Print("[EOTR][ART] Waiting for the two original Blender Void Vault gate FBXs.");
+            return false;
+        }
+
+        string[] requiredInteriorFiles =
+        [
+            "res://art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_AshwatchInterior.fbx",
+            "res://art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_ObsidianMineInterior.fbx",
+            "res://art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_AshenForgeInterior.fbx",
+            "res://art/regions_aaa/frostveil/EOTR_Frostveil_AAA_WindwardMonasteryInterior.fbx",
+            "res://art/regions_aaa/frostveil/EOTR_Frostveil_AAA_ObservatoryShelterInterior.fbx",
+            "res://art/regions_aaa/frostveil/EOTR_Frostveil_AAA_BlueglassCavernInterior.fbx",
+            "res://art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_SunkenFerryInterior.fbx",
+            "res://art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_DrownedChapelInterior.fbx",
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_OuterOssuaryInterior.fbx",
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_OuterWatchInterior.fbx",
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_HollowKeepThroneHall.fbx",
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_AshenArchiveInterior.fbx",
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_VoidVaultInterior.fbx",
+            "res://art/regions_aaa/verdant_reach/EOTR_VerdantReach_AAA_RootboundCavernInterior.fbx",
+            "res://art/regions_aaa/verdant_reach/EOTR_VerdantReach_AAA_FallenWatchtowerInterior.fbx"
+        ];
+        if (!requiredInteriorFiles.All(path =>
+            GodotFileAccess.FileExists(path) && ResourceLoader.Exists(path, "PackedScene")))
+        {
+            GD.Print("[EOTR][ART] Waiting for all fifteen walk-in, cave and dungeon FBXs across the five regions.");
+            return false;
+        }
+
         foreach (ActorArtSpec actor in ActorAssets)
         {
             string folder = ActorSourceFolder(actor.Family);
@@ -377,25 +275,18 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     /// <summary>
     /// Godot-native replacement for the Unity premium UI resource setup.
-    /// Generates the mobile Theme with the embedded, SIL OFL-licensed Noto Sans
-    /// Arabic font. Physical Android shaping and layout acceptance remains a
-    /// separate device gate; it does not remove the font from the shipped Theme.
+    /// Generates a deterministic mobile Theme using the bundled Noto Sans Arabic
+    /// variable font for Arabic and Latin text. Physical-device shaping and layout
+    /// acceptance remains a separate release requirement.
     /// </summary>
     private void GeneratePremiumMobileTheme()
     {
         EnsureFolder("res://ui/themes/");
 
-        if (!ResourceLoader.Exists(ArabicFontPath, "FontFile"))
-        {
-            GD.PushWarning("[EOTR][UI] Premium theme generation postponed until the embedded Arabic font is imported.");
-            return;
-        }
-
-        FontFile? arabicFont = GD.Load<FontFile>(ArabicFontPath);
+        FontFile? arabicFont = ResourceLoader.Load<FontFile>(ArabicFontPath);
         if (arabicFont is null)
         {
-            GD.PushError("[EOTR][UI] Embedded Noto Sans Arabic could not be loaded; " +
-                "the premium mobile Theme was not generated.");
+            GD.PushError($"[EOTR][UI] Required bundled Arabic font could not be loaded: {ArabicFontPath}");
             return;
         }
 
@@ -481,8 +372,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             return;
         }
 
-        GD.Print($"[EOTR][UI] Generated and assigned {PremiumThemePath}. " +
-            "Arabic font shaping remains subject to Android device acceptance.");
+        GD.Print($"[EOTR][UI] Generated and assigned {PremiumThemePath} with {ArabicFontPath}. " +
+            "Physical-device Arabic shaping and layout acceptance remains pending.");
     }
 
     private static StyleBoxFlat MakeThemePanel(Color background, Color border, int radius, int borderWidth)
@@ -573,28 +464,17 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (!TryLoadOriginalScene(sourcePath, out PackedScene? source) || source is null)
                 continue;
 
-            Node? instance = null;
+            Node? visual = null;
             Node3D? root = null;
             try
             {
-                instance = source.Instantiate();
-                if (instance is not Node3D originalRoot)
-                {
-                    GD.PushError(
-                        $"Original actor scene '{actor.Id}' must have a Node3D root.");
-                    continue;
-                }
-
-                if (!ValidateActorInstance(originalRoot, actor))
+                visual = source.Instantiate();
+                if (!ValidateActorInstance(visual, actor))
                     continue;
 
-                // Keep the Blender FBX root as the generated PackedScene root.
-                // Wrapping it in a second Node3D preserved a nested scene instance
-                // whose rig descendants survived streamed-actor teardown in Godot
-                // 4.8. Saving the original rig root directly gives the runtime
-                // adapter one real owned subtree to release.
-                root = originalRoot;
-                root.Name = "OriginalRiggedVisual";
+                root = new Node3D { Name = Path.GetFileNameWithoutExtension(actor.FileName) };
+                visual.Name = "OriginalRiggedVisual";
+                root.AddChild(visual);
                 SetOwnerRecursively(root, root);
 
                 string destination = ActorOutputFolder(actor.Family) + Path.GetFileNameWithoutExtension(actor.FileName) + ".tscn";
@@ -612,8 +492,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             {
                 if (root is not null && GodotObject.IsInstanceValid(root))
                     root.Free();
-                else if (instance is not null && GodotObject.IsInstanceValid(instance))
-                    instance.Free();
+                else if (visual is not null && GodotObject.IsInstanceValid(visual))
+                    visual.Free();
             }
         }
 
@@ -729,87 +609,54 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             (float begin, float end)[] ranges = [(0, 42), (42, 90), (90, 190)];
             for (int index = 0; index < lodFiles.Length; index++)
             {
-                if (!TryLoadOriginalScene(VerdantFolder + lodFiles[index],
-                    out PackedScene? source) || source is null)
+                if (!TryLoadOriginalScene(VerdantFolder + lodFiles[index], out PackedScene? source) ||
+                    source is null)
                     return false;
 
-                Node? imported = source.Instantiate();
-                if (imported is not Node3D lodSource)
+                Node3D? lod = source.Instantiate() as Node3D;
+                if (lod is null)
                 {
-                    imported?.Free();
                     GD.PushError("Verdant Reach LOD must import with a Node3D root: " + lodFiles[index]);
                     return false;
                 }
 
-                try
-                {
-                    ApplyLodRange(lodSource, ranges[index].begin, ranges[index].end);
-                    if (!AppendFlattenedGeometry(
-                        lodSource, root, $"LOD{index}_", ranges[index].begin, ranges[index].end,
-                        out int copiedMeshes))
-                        return false;
-
-                    AddLodMarker(root, $"LOD{index}_Original");
-                    GD.Print($"[EOTR][ART_FLATTEN] Verdant Reach LOD{index}: " +
-                        $"copiedGeometry={copiedMeshes}; nestedImportedRoot=False.");
-                }
-                finally
-                {
-                    if (GodotObject.IsInstanceValid(lodSource))
-                        lodSource.Free();
-                }
+                lod.Name = $"LOD{index}_Original";
+                ApplyLodRange(lod, ranges[index].begin, ranges[index].end);
+                RemoveEmbeddedTerrainCollisionMeshes(lod);
+                root.AddChild(lod);
+                SetOwnerRecursively(lod, root);
             }
 
-            if (!AppendSettlementLods(
-                root, VerdantSettlementFolder, VerdantSettlementPrefix, "verdant_reach"))
-                return false;
-            if (!CreateSettlementLightmapRig(root, "verdant_reach"))
+            if (!TryLoadOriginalScene(VerdantFolder + "EOTR_VerdantReach_TerrainCollision.fbx",
+                    out PackedScene? collisionSource) || collisionSource is null)
                 return false;
 
-            if (!TryLoadOriginalScene(
-                VerdantFolder + "EOTR_VerdantReach_TerrainCollision.fbx",
-                out PackedScene? collisionSource) || collisionSource is null)
-                return false;
-
-            Node? importedCollision = collisionSource.Instantiate();
-            if (importedCollision is not Node3D collisionRoot)
+            Node3D? collisionRoot = collisionSource.Instantiate() as Node3D;
+            if (collisionRoot is null)
             {
-                importedCollision?.Free();
                 GD.PushError("Verdant Reach terrain collision did not import as Node3D.");
                 return false;
             }
 
-            int collisionCount;
-            try
-            {
-                collisionCount = CreateOriginalTerrainColliders(
-                    collisionRoot, root, "VerdantTerrain");
-            }
-            finally
-            {
-                if (GodotObject.IsInstanceValid(collisionRoot))
-                    collisionRoot.Free();
-            }
+            collisionRoot.Name = "OriginalTerrainCollision";
+            root.AddChild(collisionRoot);
 
+            int collisionCount = CreateOriginalTerrainColliders(collisionRoot, root);
             if (collisionCount <= 0)
             {
                 GD.PushError("Original Verdant Reach terrain FBX produced no saved collision shapes.");
                 return false;
             }
 
-            AddLodMarker(root, "OriginalTerrainCollision");
-            if (!AppendSettlementCollision(
-                root, VerdantSettlementFolder,
-                VerdantSettlementPrefix + "_TerrainCollision.fbx",
-                "verdant_reach"))
-                return false;
+            collisionRoot.Visible = false;
+            SetOwnerRecursively(collisionRoot, root);
 
             string destination = GeneratedRegionsFolder + "EOTR_VerdantReach_Art.tscn";
             return SaveDerivedScene(root, destination);
         }
         catch (Exception exception)
         {
-            GD.PushError("EOTR could not build the flattened Verdant Reach art scene: " + exception);
+            GD.PushError("EOTR could not build the derived Verdant Reach art scene: " + exception);
             return false;
         }
         finally
@@ -824,8 +671,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         var root = new Node3D { Name = "EOTR_" + region.ShortName + "_Art" };
         try
         {
-            // Near-field LOD0 remains split into sixteen streamable scenes.
-            // Their source FBX hierarchies are flattened before packing each cell.
+            // LOD0 is split into 16 individually streamable near-field scenes.
+            // The global region root keeps only the two far-field HLOD levels.
             if (!BuildAdditionalRegionChunkScenes(region))
                 return false;
 
@@ -833,91 +680,55 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             for (int index = 1; index < 3; index++)
             {
                 string fileName = string.Format(RequiredRegionFiles[index], region.ShortName);
-                if (!TryLoadOriginalScene(region.SourceFolder + fileName,
-                    out PackedScene? source) || source is null)
+                if (!TryLoadOriginalScene(region.SourceFolder + fileName, out PackedScene? source) ||
+                    source is null)
                     return false;
 
-                Node? imported = source.Instantiate();
-                if (imported is not Node3D lodSource)
+                if (source.Instantiate() is not Node3D lod)
                 {
-                    imported?.Free();
                     GD.PushError($"{region.Id} LOD{index} source must import with a Node3D root.");
                     return false;
                 }
 
-                try
-                {
-                    ApplyLodRange(lodSource, ranges[index].begin, ranges[index].end);
-                    if (!AppendFlattenedGeometry(
-                        lodSource, root, $"LOD{index}_", ranges[index].begin, ranges[index].end,
-                        out int copiedMeshes))
-                        return false;
-
-                    AddLodMarker(root, $"LOD{index}_Original");
-                    GD.Print($"[EOTR][ART_FLATTEN] {region.Id} LOD{index}: " +
-                        $"copiedGeometry={copiedMeshes}; nestedImportedRoot=False.");
-                }
-                finally
-                {
-                    if (GodotObject.IsInstanceValid(lodSource))
-                        lodSource.Free();
-                }
+                lod.Name = $"LOD{index}_Original";
+                ApplyLodRange(lod, ranges[index].begin, ranges[index].end);
+                RemoveEmbeddedTerrainCollisionMeshes(lod);
+                root.AddChild(lod);
+                SetOwnerRecursively(lod, root);
             }
-
-            string settlementPrefix = $"EOTR_{region.ShortName}_AAA_Settlement";
-            if (!AppendSettlementLods(
-                root, region.SourceFolder, settlementPrefix, region.Id))
-                return false;
-            if (!CreateSettlementLightmapRig(root, region.Id))
-                return false;
 
             string collisionFile = string.Format(RequiredRegionFiles[3], region.ShortName);
             if (!TryLoadOriginalScene(region.SourceFolder + collisionFile,
-                out PackedScene? collisionSource) || collisionSource is null)
+                    out PackedScene? collisionSource) || collisionSource is null)
                 return false;
 
-            Node? importedCollision = collisionSource.Instantiate();
-            if (importedCollision is not Node3D collisionRoot)
+            if (collisionSource.Instantiate() is not Node3D collisionRoot)
             {
-                importedCollision?.Free();
-                GD.PushError($"{region.Id} terrain collider source must import as Node3D.");
+                GD.PushError($"{region.Id} terrain collider source must import with a Node3D root.");
                 return false;
             }
 
-            int collisionCount;
-            try
-            {
-                collisionCount = CreateOriginalTerrainColliders(
-                    collisionRoot, root, region.ShortName + "Terrain");
-            }
-            finally
-            {
-                if (GodotObject.IsInstanceValid(collisionRoot))
-                    collisionRoot.Free();
-            }
-
+            collisionRoot.Name = "OriginalTerrainCollision";
+            root.AddChild(collisionRoot);
+            int collisionCount = CreateOriginalTerrainColliders(collisionRoot, root);
             if (collisionCount <= 0)
             {
                 GD.PushError($"{region.Id} produced no original static terrain collision shapes.");
                 return false;
             }
 
-            AddLodMarker(root, "OriginalTerrainCollision");
-            if (!AppendSettlementCollision(
-                root, region.SourceFolder,
-                settlementPrefix + "_TerrainCollision.fbx", region.Id))
-                return false;
+            collisionRoot.Visible = false;
+            SetOwnerRecursively(collisionRoot, root);
 
             string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_AAA_Art.tscn";
             bool saved = SaveDerivedScene(root, destination);
             if (saved)
-                GD.Print($"[EOTR][ART] Region '{region.Id}' built flattened 4x4 LOD0 cells, " +
-                    $"HLOD1/HLOD2 and {collisionCount} original collider(s).");
+                GD.Print($"[EOTR][ART] Region '{region.Id}' has streamed 4x4 LOD0 cells, HLOD1/HLOD2 and {collisionCount} original collider(s).");
             return saved;
         }
         catch (Exception exception)
         {
-            GD.PushError($"EOTR could not build flattened region art scene '{region.Id}': {exception}");
+            GD.PushError($"EOTR could not build region art scene '{region.Id}': {exception}");
             return false;
         }
         finally
@@ -942,38 +753,32 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 if (!TryLoadOriginalScene(sourcePath, out PackedScene? source) || source is null)
                     return false;
 
-                Node? imported = source.Instantiate();
-                if (imported is not Node3D sourceChunk)
+                Node? instance = source.Instantiate();
+                if (instance is not Node3D chunk)
                 {
-                    imported?.Free();
+                    instance?.QueueFree();
                     GD.PushError($"Spatial region source '{sourcePath}' did not import as Node3D.");
                     return false;
                 }
 
-                var chunk = new Node3D { Name = stem };
                 try
                 {
-                    ApplyLodRange(sourceChunk, 0f, 42f);
-                    if (!AppendFlattenedGeometry(
-                        sourceChunk, chunk, "LOD0_", 0f, 42f, out int copiedMeshes))
+                    chunk.Name = stem;
+                    ApplyLodRange(chunk, 0f, 42f);
+                    RemoveEmbeddedTerrainCollisionMeshes(chunk);
+                    SetOwnerRecursively(chunk, chunk);
+                    string destination = folder + stem + ".tscn";
+                    if (!SaveDerivedScene(chunk, destination))
                         return false;
-
-                    if (!SaveDerivedScene(chunk, folder + stem + ".tscn"))
-                        return false;
-
-                    GD.Print($"[EOTR][ART_FLATTEN] {region.Id} {stem}: " +
-                        $"copiedGeometry={copiedMeshes}; nestedImportedRoot=False.");
                     built++;
                 }
                 catch (Exception exception)
                 {
-                    GD.PushError($"Could not generate flattened region chunk '{sourcePath}': {exception}");
+                    GD.PushError($"Could not generate streamed region chunk '{sourcePath}': {exception}");
                     return false;
                 }
                 finally
                 {
-                    if (GodotObject.IsInstanceValid(sourceChunk))
-                        sourceChunk.Free();
                     if (GodotObject.IsInstanceValid(chunk))
                         chunk.Free();
                 }
@@ -986,392 +791,35 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             return false;
         }
 
-        GD.Print($"[EOTR][ART] Region '{region.Id}' built {built} independently loadable flattened LOD0 cells.");
+        GD.Print($"[EOTR][ART] Region '{region.Id}' built {built} independently loadable LOD0 spatial cells.");
         return true;
     }
 
-    private bool AppendSettlementLods(
-        Node3D destinationRoot,
-        string sourceFolder,
-        string settlementPrefix,
-        string regionId)
-    {
-        (float begin, float end)[] ranges = [(0f, 42f), (42f, 90f), (90f, 190f)];
-        for (int index = 0; index < SettlementLodFiles.Length; index++)
-        {
-            string fileName = string.Format(SettlementLodFiles[index], settlementPrefix);
-            if (!TryLoadOriginalScene(sourceFolder + fileName, out PackedScene? source) ||
-                source is null)
-                return false;
-
-            Node? imported = source.Instantiate();
-            if (imported is not Node3D settlementLod)
-            {
-                imported?.Free();
-                GD.PushError(
-                    $"Settlement '{regionId}' LOD{index} must import with a Node3D root.");
-                return false;
-            }
-
-            try
-            {
-                ApplyLodRange(settlementLod, ranges[index].Item1, ranges[index].Item2);
-                if (!AppendFlattenedGeometry(
-                    settlementLod, destinationRoot,
-                    $"SettlementLOD{index}_",
-                    ranges[index].Item1, ranges[index].Item2,
-                    out int copiedMeshes,
-                    giMode: index == 0 ? 1 : 0))
-                    return false;
-
-                AddLodMarker(destinationRoot, $"SettlementLOD{index}_Original");
-                GD.Print(
-                    $"[EOTR][SETTLEMENT] {regionId} LOD{index}: " +
-                    $"copiedGeometry={copiedMeshes}; no nested imported roots.");
-            }
-            finally
-            {
-                if (GodotObject.IsInstanceValid(settlementLod))
-                    settlementLod.Free();
-            }
-        }
-
-        return true;
-    }
-
-    private static bool HasValidLightmapUv2(Mesh mesh)
-    {
-        if (mesh.GetSurfaceCount() <= 0)
-            return false;
-
-        for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-        {
-            Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
-            if (arrays.Count <= (int)Mesh.ArrayType.TexUV2)
-                return false;
-
-            Vector2[] uv2 = arrays[(int)Mesh.ArrayType.TexUV2].AsVector2Array();
-            if (uv2.Length == 0 || uv2.Any(value =>
-                !float.IsFinite(value.X) || !float.IsFinite(value.Y) ||
-                value.X < -.001f || value.X > 1.001f ||
-                value.Y < -.001f || value.Y > 1.001f))
-                return false;
-        }
-
-        return true;
-    }
-
-    private static bool CreateSettlementLightmapRig(Node3D sceneRoot, string regionId)
-    {
-        const string manifestPath = "res://art/EOTR_Godot_Settlement_Manifest.json";
-        string manifestText = GodotFileAccess.GetFileAsString(manifestPath);
-        if (string.IsNullOrWhiteSpace(manifestText))
-        {
-            GD.PushError("[EOTR][LIGHTMAP] Settlement manifest is missing: " + manifestPath);
-            return false;
-        }
-
-        try
-        {
-            using JsonDocument manifest = JsonDocument.Parse(manifestText);
-            JsonElement regions = manifest.RootElement.GetProperty("regions");
-            JsonElement region = regions.EnumerateArray().FirstOrDefault(item =>
-                string.Equals(
-                    item.GetProperty("region_id").GetString(),
-                    regionId,
-                    StringComparison.Ordinal));
-            if (region.ValueKind != JsonValueKind.Object)
-            {
-                GD.PushError("[EOTR][LIGHTMAP] No authored settlement anchors for " + regionId);
-                return false;
-            }
-
-            MeshInstance3D[] staticSettlementMeshes = FindDescendants<MeshInstance3D>(sceneRoot)
-                .Where(mesh => mesh.HasMeta("eotr_lightmap_static_candidate"))
-                .ToArray();
-            JsonElement assets = manifest.RootElement.GetProperty("assets");
-            JsonElement lod0Asset = assets.EnumerateArray().FirstOrDefault(item =>
-                string.Equals(item.GetProperty("region").GetString(), regionId, StringComparison.Ordinal) &&
-                string.Equals(item.GetProperty("type").GetString(), "settlement-environment", StringComparison.Ordinal) &&
-                string.Equals(item.GetProperty("lod").GetString(), "LOD0", StringComparison.Ordinal));
-            if (lod0Asset.ValueKind != JsonValueKind.Object ||
-                string.IsNullOrWhiteSpace(lod0Asset.GetProperty("sha256").GetString()))
-            {
-                GD.PushError("[EOTR][LIGHTMAP] No verified LOD0 source fingerprint for " + regionId);
-                return false;
-            }
-            string bakeFingerprintSource =
-                regionId + "|" +
-                lod0Asset.GetProperty("sha256").GetString() + "|" +
-                region.GetProperty("buildings").GetRawText() + "|" +
-                "bounces=2;quality=1;directional=false;texel=.85;max=4096;probes=1;denoiser=true;environment=3;lights=15;reflections=5";
-            string bakeFingerprint = Convert.ToHexString(
-                SHA256.HashData(Encoding.UTF8.GetBytes(bakeFingerprintSource)));
-            if (staticSettlementMeshes.Length == 0 ||
-                staticSettlementMeshes.Any(mesh => mesh.Mesh is null || !HasValidLightmapUv2(mesh.Mesh)))
-            {
-                GD.PushError(
-                    $"[EOTR][LIGHTMAP] {regionId} has no static settlement mesh with valid UV2.");
-                return false;
-            }
-
-            var lightmap = new LightmapGI
-            {
-                Name = "SettlementLightmapGI"
-            };
-            // The bake is authored once in the editor. Runtime uses only the
-            // serialized LightmapGIData and low-cost probe interpolation.
-            lightmap.Set("bounces", 2);
-            lightmap.Set("quality", 1);
-            lightmap.Set("directional", false);
-            lightmap.Set("texel_scale", .85f);
-            lightmap.Set("max_texture_size", 4096);
-            lightmap.Set("generate_probes_subdiv", 1);
-            lightmap.Set("use_denoiser", true);
-            lightmap.Set("environment_mode", 3);
-            lightmap.Set("environment_custom_color", GetSettlementAmbientColor(regionId));
-            lightmap.Set("environment_custom_energy", .62f);
-            sceneRoot.AddChild(lightmap);
-            lightmap.Owner = sceneRoot;
-            lightmap.SetMeta("eotr_lightmap_bake_status", "uv2-ready-not-baked");
-            lightmap.SetMeta("eotr_lightmap_static_mesh_count", staticSettlementMeshes.Length);
-            lightmap.SetMeta("eotr_lightmap_region_id", regionId);
-            lightmap.SetMeta("eotr_lightmap_bake_fingerprint", bakeFingerprint);
-
-            JsonElement buildings = region.GetProperty("buildings");
-            int probeCount = 0;
-            int staticLightCount = 0;
-            foreach (JsonElement building in buildings.EnumerateArray())
-            {
-                string buildingId = building.GetProperty("id").GetString() ?? "";
-                JsonElement position = building.GetProperty("position");
-                JsonElement dimensions = building.GetProperty("dimensions");
-                float x = position[0].GetSingle();
-                float sourceY = position[1].GetSingle();
-                float floorY = position[2].GetSingle();
-                float width = dimensions[0].GetSingle();
-                float depth = dimensions[1].GetSingle();
-                float wallHeight = dimensions[2].GetSingle();
-
-                // Blender exports Z-up to Godot Y-up with source Y becoming -Z.
-                Vector3 roomCenter = new(x, floorY + wallHeight * .53f, -sourceY);
-                var reflection = new ReflectionProbe
-                {
-                    Name = "SettlementInteriorReflection_" + buildingId,
-                    Position = roomCenter,
-                    Size = new Vector3(
-                        Math.Max(2.8f, width - 1.1f),
-                        Math.Max(3.4f, wallHeight + .55f),
-                        Math.Max(2.8f, depth - 1.1f)),
-                    Intensity = .78f,
-                    MaxDistance = Math.Max(width, depth) * 1.8f,
-                    UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
-                    EnableShadows = false
-                };
-                reflection.Set("box_projection", true);
-                reflection.AddToGroup("world_reflection_probe");
-                reflection.SetMeta("eotr_settlement_building_id", buildingId);
-                sceneRoot.AddChild(reflection);
-                reflection.Owner = sceneRoot;
-                probeCount++;
-
-                // Layer three static fixtures per room: a warm ceiling pendant
-                // gives the room its key light, while paired low-energy sconces
-                // fill the side walls without creating a single harsh light pool.
-                // All sources are captured by LightmapGI and cost no dynamic light pass.
-                CreateSettlementStaticBakeLight(
-                    sceneRoot, regionId, buildingId, "Pendant",
-                    roomCenter + Vector3.Up * (wallHeight * .22f),
-                    .58f, Math.Max(5.5f, Math.Max(width, depth) * .9f));
-                CreateSettlementStaticBakeLight(
-                    sceneRoot, regionId, buildingId, "SconceLeft",
-                    roomCenter + new Vector3(-width * .34f, wallHeight * .08f, -depth * .10f),
-                    .22f, Math.Max(3.5f, width * .68f));
-                CreateSettlementStaticBakeLight(
-                    sceneRoot, regionId, buildingId, "SconceRight",
-                    roomCenter + new Vector3(width * .34f, wallHeight * .08f, -depth * .10f),
-                    .22f, Math.Max(3.5f, width * .68f));
-                staticLightCount += 3;
-            }
-
-            if (probeCount != 5 || staticLightCount != 15)
-            {
-                GD.PushError(
-                    $"[EOTR][LIGHTMAP] {regionId} requires five interior probes and fifteen baked light sources; " +
-                    $"probes={probeCount}; staticLights={staticLightCount}.");
-                return false;
-            }
-
-            GD.Print(
-                $"[EOTR][LIGHTMAP] {regionId}: uv2StaticMeshes={staticSettlementMeshes.Length}; " +
-                $"LightmapGI configured; staticInteriorLights={staticLightCount}; " +
-                $"boxReflectionProbes={probeCount}; editorBakeRequired=True.");
-            return true;
-        }
-        catch (Exception exception)
-        {
-            GD.PushError("[EOTR][LIGHTMAP] Could not configure settlement lightmap rig: " + exception);
-            return false;
-        }
-    }
-
-    private static void CreateSettlementStaticBakeLight(
-        Node3D sceneRoot,
-        string regionId,
-        string buildingId,
-        string fixture,
-        Vector3 position,
-        float energy,
-        float range)
-    {
-        var light = new OmniLight3D
-        {
-            Name = "SettlementInteriorBakeLight_" + buildingId + "_" + fixture,
-            Position = position,
-            LightColor = GetSettlementInteriorLightColor(regionId),
-            LightEnergy = energy,
-            OmniRange = range,
-            ShadowEnabled = true
-        };
-        light.Set("light_bake_mode", 1); // Light3D.BAKE_STATIC for LightmapGI.
-        light.SetMeta("eotr_settlement_static_bake_light", true);
-        light.SetMeta("eotr_settlement_building_id", buildingId);
-        light.SetMeta("eotr_settlement_fixture", fixture);
-        sceneRoot.AddChild(light);
-        light.Owner = sceneRoot;
-    }
-
-    private static Color GetSettlementAmbientColor(string regionId) =>
-        GameCatalog.NormalizeRegionId(regionId) switch
-        {
-            "ember_scar" => new Color(.28f, .12f, .075f),
-            "frostveil" => new Color(.12f, .19f, .32f),
-            "drowned_mire" => new Color(.09f, .20f, .18f),
-            "hollow_citadel" => new Color(.17f, .105f, .25f),
-            _ => new Color(.16f, .24f, .17f)
-        };
-
-    private static Color GetSettlementInteriorLightColor(string regionId) =>
-        GameCatalog.NormalizeRegionId(regionId) switch
-        {
-            "ember_scar" => new Color(1f, .48f, .22f),
-            "frostveil" => new Color(.62f, .82f, 1f),
-            "drowned_mire" => new Color(.55f, .92f, .72f),
-            "hollow_citadel" => new Color(.79f, .55f, 1f),
-            _ => new Color(1f, .79f, .52f)
-        };
-
-    private bool AppendSettlementCollision(
-        Node3D destinationRoot,
-        string sourceFolder,
-        string fileName,
-        string regionId)
-    {
-        if (!TryLoadOriginalScene(
-            sourceFolder + fileName, out PackedScene? source) || source is null)
-            return false;
-
-        Node? imported = source.Instantiate();
-        if (imported is not Node3D collisionRoot)
-        {
-            imported?.Free();
-            GD.PushError(
-                $"Settlement '{regionId}' static collider must import with a Node3D root.");
-            return false;
-        }
-
-        try
-        {
-            int collisionCount = CreateOriginalTerrainColliders(
-                collisionRoot, destinationRoot,
-                "Settlement_" + regionId.Replace('.', '_'));
-            if (collisionCount <= 0)
-            {
-                GD.PushError(
-                    $"Settlement '{regionId}' did not produce any owned static collision shapes.");
-                return false;
-            }
-
-            AddLodMarker(destinationRoot, "OriginalSettlementCollision");
-            GD.Print(
-                $"[EOTR][SETTLEMENT] {regionId}: {collisionCount} static settlement collision shapes.");
-            return true;
-        }
-        finally
-        {
-            if (GodotObject.IsInstanceValid(collisionRoot))
-                collisionRoot.Free();
-        }
-    }
-
-    private static int CreateOriginalTerrainColliders(
-        Node3D sourceRoot,
-        Node3D sceneOwner,
-        string namePrefix)
+    private static int CreateOriginalTerrainColliders(Node root, Node sceneOwner)
     {
         int createdOrPreserved = 0;
-        StaticBody3D[] sourceBodies = FindDescendants<StaticBody3D>(sourceRoot)
-            .Where(body => FindNearestStaticBodyAncestor(body, sourceRoot) is null)
-            .ToArray();
 
-        foreach (StaticBody3D sourceBody in sourceBodies)
-        {
-            CollisionShape3D[] sourceShapes = FindDescendants<CollisionShape3D>(sourceBody)
-                .Where(shape => shape.Shape is not null &&
-                    FindNearestStaticBodyAncestor(shape, sourceRoot) == sourceBody)
-                .ToArray();
-            if (sourceShapes.Length == 0)
-                continue;
-
-            var bodyCopy = new StaticBody3D
-            {
-                Name = $"{namePrefix}_{createdOrPreserved:D4}_{sourceBody.Name}",
-                Transform = ComposeSourceTransform(sourceBody, sourceRoot),
-                CollisionLayer = sourceBody.CollisionLayer,
-                CollisionMask = sourceBody.CollisionMask,
-                CollisionPriority = sourceBody.CollisionPriority,
-                PhysicsMaterialOverride = sourceBody.PhysicsMaterialOverride
-            };
-            bodyCopy.SetMeta("eotr_navigation_collision_source", true);
-            sceneOwner.AddChild(bodyCopy);
-
-            int copiedShapes = 0;
-            foreach (CollisionShape3D sourceShape in sourceShapes)
-            {
-                var shapeCopy = new CollisionShape3D
-                {
-                    Name = sourceShape.Name,
-                    Shape = sourceShape.Shape,
-                    Transform = GetTransformRelativeToRoot(sourceShape, sourceBody),
-                    Disabled = sourceShape.Disabled
-                };
-                bodyCopy.AddChild(shapeCopy);
-                copiedShapes++;
-            }
-
-            if (copiedShapes == 0)
-            {
-                bodyCopy.Free();
-                continue;
-            }
-
-            SetOwnerRecursively(bodyCopy, sceneOwner);
-            createdOrPreserved++;
-        }
-
-        // Some imported collision batches contain render-mesh collision markers
-        // without a serialized StaticBody3D. Recreate only those missing bodies as
-        // native scene nodes; existing importer-generated bodies are copied above.
-        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(sourceRoot).ToArray())
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(root).ToArray())
         {
             if (mesh.Mesh is null)
                 continue;
 
-            bool hasNestedBody = FindDescendants<StaticBody3D>(mesh).Any();
-            bool hasMatchingImportedBody = sourceBodies.Any(body =>
-                body.Name.ToString().Equals(mesh.Name + "_StaticCollision", StringComparison.Ordinal));
-            if (hasNestedBody || hasMatchingImportedBody)
+            // TerrainCollision FBXs exist only as authoring sources for generated
+            // StaticBody3D trimesh shapes. They are hidden in every derived region
+            // scene and must not consume LightmapGI atlas space or cast shadows.
+            mesh.SetMeta("eotr_collision_only", true);
+            mesh.Set("gi_mode", 0); // GeometryInstance3D.GI_MODE_DISABLED.
+            mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            mesh.Visible = false;
+
+            bool existingCollider = FindDescendants<CollisionShape3D>(mesh)
+                .Any(shape => shape.Shape is not null);
+            if (existingCollider)
+            {
+                mesh.Visible = false;
+                createdOrPreserved++;
                 continue;
+            }
 
             Shape3D? shapeResource = mesh.Mesh.CreateTrimeshShape();
             if (shapeResource is null)
@@ -1379,152 +827,25 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
             var body = new StaticBody3D
             {
-                Name = $"{namePrefix}_{createdOrPreserved:D4}_{mesh.Name}_StaticBody3D",
+                Name = mesh.Name + "_StaticBody3D",
                 CollisionLayer = 1,
-                CollisionMask = 1,
-                Transform = ComposeSourceTransform(mesh, sourceRoot)
+                CollisionMask = 1
             };
             var collision = new CollisionShape3D
             {
                 Name = "OriginalTerrainTrimesh",
                 Shape = shapeResource
             };
+
+            mesh.AddChild(body);
             body.AddChild(collision);
-            body.SetMeta("eotr_navigation_collision_source", true);
-            sceneOwner.AddChild(body);
             SetOwnerRecursively(body, sceneOwner);
+            mesh.Visible = false;
             createdOrPreserved++;
         }
 
-        // Preserve collision-quality metadata from the source FBX scene on the
-        // generated region root so all existing import acceptance checks remain valid.
-        string[] preservedMetadata =
-        [
-            "eotr_collision_mesh_count",
-            "eotr_mire_hut_architecture_collision_components",
-            "eotr_region_architecture_collision_components",
-            "eotr_region_architecture_collision_minimum",
-            "eotr_region_architecture_collision_present",
-            "eotr_mire_hut_architecture_collision_present",
-            "eotr_import_validation_ok"
-        ];
-        foreach (string key in preservedMetadata)
-        {
-            if (sourceRoot.HasMeta(key))
-                sceneOwner.SetMeta(key, sourceRoot.GetMeta(key));
-        }
-
-        GD.Print($"[EOTR][ART_FLATTEN] Terrain collision copied {createdOrPreserved} " +
-            $"native static bodies into '{sceneOwner.Name}'; imported FBX root discarded.");
+        GD.Print($"[EOTR][ART] Authored derived region scene contains {createdOrPreserved} original terrain collision shapes.");
         return createdOrPreserved;
-    }
-
-    private static StaticBody3D? FindNearestStaticBodyAncestor(Node node, Node stopRoot)
-    {
-        for (Node? parent = node.GetParent();
-            parent is not null && parent != stopRoot;
-            parent = parent.GetParent())
-        {
-            if (parent is StaticBody3D body)
-                return body;
-        }
-
-        return null;
-    }
-
-    private static Transform3D ComposeSourceTransform(Node3D node, Node3D sourceRoot) =>
-        sourceRoot.Transform * GetTransformRelativeToRoot(node, sourceRoot);
-
-    private static bool AppendFlattenedGeometry(
-        Node3D sourceRoot,
-        Node3D destinationRoot,
-        string namePrefix,
-        float lodBegin,
-        float lodEnd,
-        out int copiedGeometry,
-        int giMode = 0)
-    {
-        copiedGeometry = 0;
-        GeometryInstance3D[] sourceGeometry =
-            FindDescendants<GeometryInstance3D>(sourceRoot).ToArray();
-        if (sourceGeometry.Length == 0)
-        {
-            GD.PushError($"[EOTR][ART_FLATTEN] '{sourceRoot.Name}' has no GeometryInstance3D nodes.");
-            return false;
-        }
-
-        foreach (GeometryInstance3D source in sourceGeometry)
-        {
-            if (source is MeshInstance3D skinnedMesh && skinnedMesh.Skin is not null)
-            {
-                GD.PushError($"[EOTR][ART_FLATTEN] Static region art unexpectedly contains a skinned mesh '{source.Name}'.");
-                return false;
-            }
-
-            Node? duplicate = source.Duplicate(0);
-            if (duplicate is not GeometryInstance3D copy)
-            {
-                duplicate?.Free();
-                GD.PushError($"[EOTR][ART_FLATTEN] Could not duplicate geometry node '{source.Name}'.");
-                return false;
-            }
-
-            copy.Name = $"{namePrefix}{copiedGeometry:D4}_{source.Name}";
-            copy.Owner = null;
-            copy.Transform = ComposeSourceTransform(source, sourceRoot);
-            copy.VisibilityRangeBegin = lodBegin;
-            copy.VisibilityRangeEnd = lodEnd;
-            copy.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled;
-            copy.Set("gi_mode", giMode);
-            if (giMode == 1)
-            {
-                if (copy is not MeshInstance3D staticMesh ||
-                    staticMesh.Mesh is null ||
-                    !HasValidLightmapUv2(staticMesh.Mesh))
-                {
-                    copy.Free();
-                    GD.PushError(
-                        $"[EOTR][LIGHTMAP] Static settlement geometry '{source.Name}' has no valid imported UV2 atlas.");
-                    return false;
-                }
-                copy.SetMeta("eotr_lightmap_static_candidate", true);
-            }
-
-            destinationRoot.AddChild(copy);
-            SetOwnerRecursively(copy, destinationRoot);
-            copiedGeometry++;
-        }
-
-        GD.Print($"[EOTR][ART_FLATTEN] '{sourceRoot.Name}' -> '{destinationRoot.Name}': " +
-            $"geometry={copiedGeometry}; importedParentWrappers=0.");
-        return copiedGeometry > 0;
-    }
-
-    private static void AddLodMarker(Node3D sceneRoot, string markerName)
-    {
-        if (sceneRoot.GetNodeOrNull<Node3D>(markerName) is not null)
-            return;
-
-        var marker = new Node3D { Name = markerName };
-        sceneRoot.AddChild(marker);
-        marker.Owner = sceneRoot;
-    }
-
-    private static Transform3D GetTransformRelativeToRoot(Node3D node, Node root)
-    {
-        Transform3D relative = node.Transform;
-        Node? parent = node.GetParent();
-        while (parent is not null && parent != root)
-        {
-            if (parent is Node3D parent3D)
-                relative = parent3D.Transform * relative;
-            parent = parent.GetParent();
-        }
-
-        if (parent != root)
-            throw new InvalidOperationException(
-                $"Terrain collision node '{node.Name}' is not a descendant of the derived scene root.");
-        return relative;
     }
 
     private static bool TryLoadOriginalScene(string path, out PackedScene? packed)
@@ -1536,11 +857,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             return false;
         }
 
-        // Source FBXs are instantiated only to create additive derived scenes.
-        // Do not retain imported animation libraries, skins, meshes and PBR
-        // material dependencies in the editor's process-wide resource cache.
-        packed = ResourceLoader.Load<PackedScene>(
-            path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
+        packed = ResourceLoader.Load<PackedScene>(path);
         if (packed is null)
         {
             GD.PushError("Could not load original art source: " + path);
@@ -1563,69 +880,61 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             ApplyLodRange(child, begin, end);
     }
 
-    private static void PreserveMatchingBakedLightmapData(Node3D newRoot, string path)
+    private static int RemoveEmbeddedTerrainCollisionMeshes(Node root)
     {
-        LightmapGI? newLightmap = FindDescendants<LightmapGI>(newRoot)
-            .FirstOrDefault(node => node.Name == "SettlementLightmapGI");
-        if (newLightmap is null || !ResourceLoader.Exists(path, "PackedScene"))
-            return;
+        MeshInstance3D[] duplicates = FindDescendants<MeshInstance3D>(root)
+            .Where(mesh => mesh.Mesh is not null &&
+                mesh.Name.ToString().Contains(
+                    "TerrainCollision", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
 
-        Node? previousInstance = null;
-        try
+        foreach (MeshInstance3D duplicate in duplicates)
         {
-            PackedScene? previousScene = ResourceLoader.Load<PackedScene>(
-                path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
-            previousInstance = previousScene?.Instantiate();
-            if (previousInstance is not Node3D previousRoot)
-                return;
+            Node? parent = duplicate.GetParent();
+            if (parent is null)
+                continue;
 
-            LightmapGI? previousLightmap = FindDescendants<LightmapGI>(previousRoot)
-                .FirstOrDefault(node => node.Name == "SettlementLightmapGI");
-            if (previousLightmap is null || previousLightmap.LightData is null)
-                return;
-
-            string previousFingerprint = previousLightmap.HasMeta("eotr_lightmap_bake_fingerprint")
-                ? previousLightmap.GetMeta("eotr_lightmap_bake_fingerprint").AsString()
-                : "";
-            string newFingerprint = newLightmap.HasMeta("eotr_lightmap_bake_fingerprint")
-                ? newLightmap.GetMeta("eotr_lightmap_bake_fingerprint").AsString()
-                : "";
-
-            if (!string.IsNullOrWhiteSpace(previousFingerprint) &&
-                string.Equals(previousFingerprint, newFingerprint, StringComparison.Ordinal) &&
-                previousLightmap.LightData.GetUserCount() > 0)
-            {
-                // Keep the editor-generated resource; never fabricate LightmapGIData.
-                newLightmap.LightData = previousLightmap.LightData;
-                newLightmap.SetMeta("eotr_lightmap_bake_status", "baked-preserved");
-                GD.Print(
-                    $"[EOTR][LIGHTMAP] Preserved baked LightmapGIData for '{path}' " +
-                    $"with {previousLightmap.LightData.GetUserCount()} static users; source fingerprint unchanged.");
-            }
-            else
-            {
-                newLightmap.SetMeta("eotr_lightmap_bake_status", "bake-invalidated");
-                GD.PushWarning(
-                    $"[EOTR][LIGHTMAP] Existing baked data for '{path}' was not reused because " +
-                    "the LOD0 geometry, room layout or bake settings changed. Re-bake this region in the editor.");
-            }
+            // LOD FBXs sometimes carry a second hidden terrain-collision mesh.
+            // The separate original TerrainCollision FBX is the authoritative
+            // source of physical trimesh colliders, so keep render LOD scenes
+            // free of duplicated collision geometry and its duplicate bodies.
+            parent.RemoveChild(duplicate);
+            duplicate.Free();
         }
-        catch (Exception exception)
+
+        if (duplicates.Length > 0)
+            GD.Print($"[EOTR][ART] Removed {duplicates.Length} duplicated TerrainCollision mesh(es) from render LOD '{root.Name}'.");
+        return duplicates.Length;
+    }
+
+    private static int ConfigureCollisionOnlyMeshes(Node root)
+    {
+        int configured = 0;
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(root))
         {
-            newLightmap.SetMeta("eotr_lightmap_bake_status", "uv2-ready-not-baked");
-            GD.PushWarning(
-                $"[EOTR][LIGHTMAP] Could not inspect previous baked data for '{path}': {exception.Message}");
+            if (mesh.Mesh is null ||
+                !mesh.Name.ToString().Contains("TerrainCollision", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            // Some original environment LOD FBXs contain a hidden collision-only
+            // mesh in addition to the dedicated TerrainCollision FBX. Configure
+            // every such node before packing the final resident scene, not just
+            // the separate collision source tree.
+            mesh.SetMeta("eotr_collision_only", true);
+            mesh.Set("gi_mode", 0);
+            mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            mesh.Visible = false;
+            configured++;
         }
-        finally
-        {
-            if (previousInstance is not null && GodotObject.IsInstanceValid(previousInstance))
-                previousInstance.Free();
-        }
+
+        return configured;
     }
 
     private static bool SaveDerivedScene(Node3D root, string path)
     {
-        PreserveMatchingBakedLightmapData(root, path);
+        int collisionOnlyMeshes = ConfigureCollisionOnlyMeshes(root);
+        GD.Print(
+            $"[EOTR][ART] Final scene '{path}' marks {collisionOnlyMeshes} terrain collision-only meshes GI-disabled.");
         var packed = new PackedScene();
         Error packError = packed.Pack(root);
         if (packError != Error.Ok)

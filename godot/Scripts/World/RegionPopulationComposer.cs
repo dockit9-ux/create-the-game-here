@@ -131,32 +131,64 @@ public static class RegionPopulationComposer
             if (!npc.HasOriginalActorVisual)
                 return Fail($"NPC '{spec.NpcId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
 
-            if (!NpcRoutineCatalog.TryGet(spec.NpcId, out NpcRoutineProfile? routineProfile) ||
-                routineProfile is null)
-                return Fail($"Missing authored four-period routine for NPC '{spec.NpcId}'.",
-                    created, out summary, out failure);
-
+            // Each villager receives a small authored patrol around their actual
+            // village/camp position, plus a compact night route near their home.
+            // A stable ID-derived phase prevents all NPCs following the same path.
+            float routePhase = (float)(spec.NpcId.Sum(character => (int)character) % 360) *
+                Mathf.Pi / 180f;
+            string npcRole = GameCatalog.NpcById.TryGetValue(
+                spec.NpcId, out NpcDefinition? npcDefinition)
+                ? npcDefinition.Role
+                : "villager";
             Vector3 home = npc.GlobalPosition;
-            IEnumerable<Vector3> WorldRoute(IEnumerable<Vector3> offsets) =>
-                offsets.Select(offset => home + offset);
+            const float morningRadius = 1.55f;
+            const float eveningRadius = 2.35f;
+            const float nightRadius = .22f;
+            const float workRadius = .68f;
 
+            Vector3 RoutePoint(Vector3 center, float radius, float angle) =>
+                center + new Vector3(
+                    Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+
+            Vector3 workCenter = home + ResolveWorkOffset(npcRole, routePhase);
             var routine = new AmbientVillagerWanderBehaviour
             {
                 Name = "AmbientRoutine_" + spec.NpcId.Replace('.', '_'),
-                MoveSpeed = routineProfile.MoveSpeed,
-                TurnSpeedDegrees = routineProfile.TurnSpeedDegrees,
-                PauseAtWaypointSeconds = routineProfile.PauseAtWaypointSeconds,
-                ArrivalDistance = .22f
+                MoveSpeed = spec.NpcId.Contains("nabil", StringComparison.Ordinal) ? .46f : .58f,
+                TurnSpeedDegrees = 250f,
+                PauseAtWaypointSeconds = 1.15f,
+                WorkPauseAtWaypointSeconds = 5.5f,
+                ArrivalDistance = .24f,
+                NightStartHour = 20f,
+                NightEndHour = 6f
             };
             npc.AddChild(routine);
             routine.Configure(
-                WorldRoute(routineProfile.DayOffsets),
-                speed: routineProfile.MoveSpeed,
-                rotationSpeed: routineProfile.TurnSpeedDegrees,
-                pauseSeconds: routineProfile.PauseAtWaypointSeconds,
-                nightRoute: WorldRoute(routineProfile.NightOffsets),
-                eveningRoute: WorldRoute(routineProfile.EveningOffsets),
-                dawnRoute: WorldRoute(routineProfile.DawnOffsets));
+                [
+                    RoutePoint(home, morningRadius, routePhase),
+                    RoutePoint(home, morningRadius, routePhase + Mathf.Tau / 3f),
+                    RoutePoint(home, morningRadius, routePhase + Mathf.Tau * 2f / 3f)
+                ],
+                speed: routine.MoveSpeed,
+                rotationSpeed: 250f,
+                pauseSeconds: 1.15f,
+                nightRoute:
+                [
+                    RoutePoint(home, nightRadius, routePhase),
+                    RoutePoint(home, nightRadius, routePhase + Mathf.Pi)
+                ],
+                workRoute:
+                [
+                    RoutePoint(workCenter, workRadius, routePhase),
+                    RoutePoint(workCenter, workRadius, routePhase + Mathf.Tau / 3f),
+                    RoutePoint(workCenter, workRadius, routePhase + Mathf.Tau * 2f / 3f)
+                ],
+                eveningRoute:
+                [
+                    RoutePoint(home, eveningRadius, routePhase + .45f),
+                    RoutePoint(home, eveningRadius, routePhase + Mathf.Tau / 3f + .45f),
+                    RoutePoint(home, eveningRadius, routePhase + Mathf.Tau * 2f / 3f + .45f)
+                ]);
             npcCount++;
         }
 
@@ -172,7 +204,7 @@ public static class RegionPopulationComposer
                 RoleId = spec.RoleId,
                 NameArabic = spec.NameArabic,
                 NameEnglish = spec.NameEnglish,
-                Position = ResolveNpcGroundPosition(regionRoot, spec.Position),
+                Position = ResolveNpcGroundPosition(regionRoot, region.Id, spec.Position),
                 CollisionLayer = 0,
                 CollisionMask = 1
             };
@@ -193,34 +225,6 @@ public static class RegionPopulationComposer
             created.Add(merchant);
             if (!merchant.HasOriginalActorVisual)
                 return Fail($"Shopkeeper '{spec.MerchantId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
-
-            if (!MerchantRoutineCatalog.TryGet(spec.MerchantId, out MerchantRoutineProfile? merchantRoutineProfile) ||
-                merchantRoutineProfile is null ||
-                !string.Equals(merchantRoutineProfile.RoleId, spec.RoleId, StringComparison.Ordinal))
-                return Fail($"Missing authored four-period merchant routine for '{spec.MerchantId}'.",
-                    created, out summary, out failure);
-
-            var merchantRoutine = new AmbientMerchantRoutineBehaviour
-            {
-                Name = "MerchantRoutine_" + spec.MerchantId.Replace('.', '_')
-            };
-            merchantRoutine.Configure(merchantRoutineProfile);
-            merchant.AddChild(merchantRoutine);
-
-            // Keep the merchant's shop readable on mobile without dynamic shadows.
-            // The low-energy fill is local to the authored shop/workshop position;
-            // the interior's cached static light texture remains the primary fill.
-            var merchantInteriorFill = new OmniLight3D
-            {
-                Name = "ShopkeeperInteriorFillLight_" + spec.MerchantId.Replace('.', '_'),
-                Position = merchant.Position + new Vector3(0f, 2.65f, 0f),
-                LightColor = ResolveMerchantInteriorLightColor(region.Id),
-                LightEnergy = .32f,
-                OmniRange = 4.75f,
-                ShadowEnabled = false
-            };
-            regionRoot.AddChild(merchantInteriorFill);
-            created.Add(merchantInteriorFill);
             shopkeeperCount++;
         }
 
@@ -230,17 +234,25 @@ public static class RegionPopulationComposer
         return true;
     }
 
-    private static Color ResolveMerchantInteriorLightColor(string regionId) =>
-        GameCatalog.NormalizeRegionId(regionId) switch
+    private static Vector3 ResolveWorkOffset(string role, float phase)
+    {
+        return role.Trim().ToLowerInvariant() switch
         {
-            "ember_scar" => new Color(1f, .48f, .24f),
-            "frostveil" => new Color(.58f, .79f, 1f),
-            "drowned_mire" => new Color(.48f, .92f, .78f),
-            "hollow_citadel" => new Color(.78f, .56f, 1f),
-            _ => new Color(1f, .78f, .48f)
+            "blacksmith" => new Vector3(2.8f, 0f, .3f),
+            "potter" => new Vector3(-2.8f, 0f, .2f),
+            "gatherer" => new Vector3(-2.3f, 0f, -1f),
+            "hunter" => new Vector3(0f, 0f, -2.6f),
+            "cartographer" => new Vector3(0f, 0f, 2.6f),
+            "watcher" or "keeper" => new Vector3(-2f, 0f, 1.8f),
+            "ferryman" => new Vector3(2.4f, 0f, -.7f),
+            "lantern_keeper" => new Vector3(0f, 0f, 2.3f),
+            "trader" => new Vector3(2.3f, 0f, .6f),
+            _ => new Vector3(Mathf.Cos(phase) * 2.4f, 0f, Mathf.Sin(phase) * 2.4f)
         };
+    }
 
-    private static Vector3 ResolveNpcGroundPosition(Node3D regionRoot, string regionId, Vector3 requested)
+    private static Vector3 ResolveNpcGroundPosition(
+        Node3D regionRoot, string regionId, Vector3 requested)
     {
         if (WorldBuilder.TryResolveInteriorSpawnPosition(regionId, requested, out Vector3 interiorFloor))
             return interiorFloor;

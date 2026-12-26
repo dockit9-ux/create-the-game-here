@@ -1,5 +1,4 @@
 using Godot;
-using EchoesOfTheRift.Actors;
 
 namespace EchoesOfTheRift.Systems;
 
@@ -26,50 +25,34 @@ public static class CombatImpactFeedback
         public required int SparkCount { get; init; }
     }
 
-    public static Color ResolveImpactColor(
-        string weaponStyle, bool critical, string formId = "")
+    public static Color ResolveImpactColor(string weaponStyle, bool critical)
     {
-        Color weaponColor = critical
-            ? new Color(1f, .72f, .20f, 1f)
-            : (weaponStyle ?? "").Trim().ToLowerInvariant() switch
-            {
-                "dual_blades" => new Color(.35f, .86f, 1f, 1f),
-                "greatsword" => new Color(1f, .48f, .18f, 1f),
-                "spear" => new Color(.72f, .88f, 1f, 1f),
-                "bow" => new Color(.34f, 1f, .62f, 1f),
-                "energy_weapon" => new Color(.74f, .38f, 1f, 1f),
-                _ => new Color(.48f, .88f, 1f, 1f)
-            };
+        if (critical)
+            return new Color(1f, .72f, .20f, 1f);
 
-        if (string.IsNullOrWhiteSpace(formId))
-            return weaponColor;
-
-        HeroPresentationProfile identity = HeroPresentationProfiles.Get(formId);
-        return critical
-            ? weaponColor.Lerp(identity.PrimaryAccent, .28f)
-            : HeroPresentationProfiles.ResolveWeaponTrailColor(identity.FormId, weaponStyle);
+        return (weaponStyle ?? "").Trim().ToLowerInvariant() switch
+        {
+            "dual_blades" => new Color(.35f, .86f, 1f, 1f),
+            "greatsword" => new Color(1f, .48f, .18f, 1f),
+            "spear" => new Color(.72f, .88f, 1f, 1f),
+            "bow" => new Color(.34f, 1f, .62f, 1f),
+            "energy_weapon" => new Color(.74f, .38f, 1f, 1f),
+            _ => new Color(.48f, .88f, 1f, 1f)
+        };
     }
 
-    private static string ResolveCacheKey(
-        string weaponStyle, bool critical, string formId)
-    {
-        string formKey = string.IsNullOrWhiteSpace(formId)
-            ? "neutral"
-            : HeroPresentationProfiles.ResolveFormId(formId);
-        string styleKey = string.IsNullOrWhiteSpace(weaponStyle)
-            ? "single_sword"
-            : weaponStyle.Trim().ToLowerInvariant();
-        return formKey + "|" + (critical ? "critical" : "normal") + "|" + styleKey;
-    }
+    private static string ResolveCacheKey(string weaponStyle, bool critical) =>
+        critical ? "critical" :
+        string.IsNullOrWhiteSpace(weaponStyle) ? "single_sword" :
+        weaponStyle.Trim().ToLowerInvariant();
 
-    private static ImpactResources GetResources(
-        string weaponStyle, bool critical, string formId)
+    private static ImpactResources GetResources(string weaponStyle, bool critical)
     {
-        string key = ResolveCacheKey(weaponStyle, critical, formId);
+        string key = ResolveCacheKey(weaponStyle, critical);
         if (ResourceCache.TryGetValue(key, out ImpactResources? cached))
             return cached;
 
-        Color color = ResolveImpactColor(weaponStyle, critical, formId);
+        Color color = ResolveImpactColor(weaponStyle, critical);
         var flashMaterial = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
@@ -155,19 +138,16 @@ public static class CombatImpactFeedback
         Vector3 worldPosition,
         Vector3 direction,
         string weaponStyle,
-        bool critical = false,
-        string formId = "")
+        bool critical = false)
     {
         if (parent is null || !GodotObject.IsInstanceValid(parent) ||
             !worldPosition.IsFinite() || !direction.IsFinite())
             return false;
 
-        ImpactResources resources = GetResources(weaponStyle, critical, formId);
+        ImpactResources resources = GetResources(weaponStyle, critical);
         var root = new Node3D { Name = "CombatImpactFeedback" };
         parent.AddChild(root);
         root.GlobalPosition = worldPosition;
-        if (!string.IsNullOrWhiteSpace(formId))
-            root.SetMeta("eotr_impact_form_id", HeroPresentationProfiles.ResolveFormId(formId));
         if (direction.LengthSquared() > .001f)
             root.LookAt(worldPosition + direction.Normalized(), Vector3.Up);
 

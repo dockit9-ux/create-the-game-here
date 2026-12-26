@@ -48,9 +48,6 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     private bool _transformationLocked;
     private System.Action? _finishTransformation;
     private int _transformationSequence;
-
-    public string LastTransformationExitClip { get; private set; } = "";
-    public bool LastTransformationExitClipPlayed { get; private set; }
     private PlayerInteractor _playerInteractor = null!;
     private readonly Dictionary<string, float> _environmentalSlows = new(StringComparer.Ordinal);
 
@@ -60,10 +57,6 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     public event Action<string>? InteractionPromptChanged;
     public event Action? Interacted;
     public string CurrentInteractionPrompt => _playerInteractor?.CurrentPrompt ?? "";
-    public string ActiveHeroFormId =>
-        GodotObject.IsInstanceValid(_animationDriver)
-            ? _animationDriver.ActiveHeroFormId
-            : "rift_awakening";
 
     public override void _Ready()
     {
@@ -711,14 +704,12 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _cameraImpactTween?.Kill();
         _cameraPivot.Position = new Vector3(0f, 1.52f, 0f);
         _combat.SetBlocking(false);
+
         string target = GameCatalog.NormalizeFormId(targetFormId);
         if (string.IsNullOrEmpty(target))
             target = "rift_awakening";
 
         AudioManager.Instance.BeginTransformationCinematic(target, 6f);
-        LastTransformationExitClip = "";
-        LastTransformationExitClipPlayed = false;
-
         int sequence = ++_transformationSequence;
         _finishTransformation = () => FinishTransformationCinematic(sequence);
         TransformationCinematicDirector.FormCinematicProfile profile =
@@ -738,7 +729,6 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
                     !GodotObject.IsInstanceValid(this) || !IsInsideTree())
                     return;
 
-                AudioManager.Instance.PlayTransformationCue(target, reveal: true);
                 ApplyFormVisual(target);
                 _animationDriver.PlayAction(profile.RevealClip, "Transform_End", "Idle");
             },
@@ -746,23 +736,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             {
                 if (sequence == _transformationSequence)
                     FinishTransformationCinematic(sequence);
-            },
-            beginExit: () =>
-            {
-                if (sequence != _transformationSequence ||
-                    !GodotObject.IsInstanceValid(this) || !IsInsideTree())
-                    return;
-
-                LastTransformationExitClip = profile.ExitClip;
-                LastTransformationExitClipPlayed =
-                    _animationDriver.PlayAction(profile.ExitClip, "Transform_End");
-                if (!LastTransformationExitClipPlayed)
-                    _animationDriver.PlayLocomotionClip("Idle");
-            },
-            exitDurationSeconds: _animationDriver.GetClipLength(
-                profile.ExitClip, fallbackSeconds: .78f),
-            playFacialExpression: expression =>
-                _animationDriver.ApplyCinematicFacialExpression(expression));
+            });
     }
 
     public void SkipTransformationCinematic()
@@ -773,7 +747,6 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         string targetForm = GameCatalog.NormalizeFormId(GameState.Instance.ActiveForm);
         ApplyFormVisual(string.IsNullOrEmpty(targetForm) ? "rift_awakening" : targetForm);
         _animationDriver.ReleaseActionLock();
-        _animationDriver.ClearCinematicFacialExpression();
 
         if (_transformationDirector is not null && _transformationDirector.IsRunning)
             _transformationDirector.Skip();
@@ -787,7 +760,6 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _transformationSequence++;
         _transformationLocked = false;
         _finishTransformation = null;
-        _animationDriver.ClearCinematicFacialExpression();
         _animationDriver.ReleaseActionLock();
         _animationDriver.PlayLocomotionClip("Idle");
         _cameraPivot.Position = new Vector3(0, 1.52f, 0);
@@ -965,8 +937,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             return;
         }
 
-        PackedScene? packed = ResourceLoader.Load<PackedScene>(
-            resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
+        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
         Node3D? model = packed?.Instantiate<Node3D>();
         if (model is null)
         {

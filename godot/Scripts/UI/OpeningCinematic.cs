@@ -40,12 +40,7 @@ public partial class OpeningCinematic : Control
     private Node3D? _cameraRig;
     private HeroAnimationDriver? _heroAnimationDriver;
     private Node3D? _riftLookTarget;
-    private MeshInstance3D? _riftPortal;
-    private MeshInstance3D? _riftOuterRim;
-    private ShaderMaterial? _riftPortalMaterial;
-    private OmniLight3D? _riftPulseLight;
     private bool _riftRevealStarted;
-    private float _riftRevealElapsed;
     private Label? _caption;
     private Label? _chapter;
     private Label? _title;
@@ -180,7 +175,6 @@ public partial class OpeningCinematic : Control
 
         AddFiveSourceLights(worldRoot);
         AddOpeningParticles(worldRoot);
-        AddCinematicRift(worldRoot);
     }
 
     private static Node3D? AddOriginalStageAsset(
@@ -192,8 +186,7 @@ public partial class OpeningCinematic : Control
             return null;
         }
 
-        PackedScene? packed = ResourceLoader.Load<PackedScene>(
-            path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
+        PackedScene? packed = GD.Load<PackedScene>(path);
         if (packed is null)
         {
             GD.PushError("[EOTR][CINEMATIC] Original scene could not be loaded: " + path);
@@ -319,95 +312,6 @@ public partial class OpeningCinematic : Control
         parent.AddChild(particles);
     }
 
-    private void AddCinematicRift(Node3D parent)
-    {
-        Shader? shader = GD.Load<Shader>("res://shaders/eotr_rift_portal.gdshader");
-        if (shader is null)
-        {
-            GD.PushError("[EOTR][CINEMATIC] The mobile Rift portal shader is missing.");
-            return;
-        }
-
-        _riftPortalMaterial = new ShaderMaterial
-        {
-            Shader = shader,
-            ResourceName = "EOTR_OpeningCinematic_RiftTear"
-        };
-        _riftPortalMaterial.SetShaderParameter(
-            "portal_color", new Color(.12f, .035f, .66f, 1f));
-        _riftPortalMaterial.SetShaderParameter(
-            "core_color", new Color(.48f, .74f, 1f, 1f));
-        _riftPortalMaterial.SetShaderParameter(
-            "rim_color", new Color(.22f, .55f, 1f, 1f));
-        _riftPortalMaterial.SetShaderParameter("portal_intensity", .18f);
-        _riftPortalMaterial.SetShaderParameter("vortex_speed", .42f);
-        _riftPortalMaterial.SetShaderParameter("swirl_scale", 8.6f);
-        _riftPortalMaterial.SetShaderParameter("distortion_strength", .095f);
-
-        var portal = new MeshInstance3D
-        {
-            Name = "CinematicRiftPortal",
-            Mesh = new PlaneMesh
-            {
-                Size = new Vector2(7.8f, 10.2f)
-            },
-            MaterialOverride = _riftPortalMaterial,
-            Position = new Vector3(-3.8f, 2.8f, -7.35f),
-            RotationDegrees = new Vector3(90f, 0f, -7f),
-            Scale = new Vector3(.82f, 1.0f, 1f),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Visible = false
-        };
-        portal.AddToGroup("opening_cinematic_fx");
-        portal.SetMeta("eotr_cinematic_event", "rift_reveal");
-        parent.AddChild(portal);
-        _riftPortal = portal;
-
-        _riftPulseLight = new OmniLight3D
-        {
-            Name = "CinematicRiftPulseLight",
-            Position = new Vector3(-3.8f, 2.8f, -6.65f),
-            LightColor = new Color(.24f, .48f, 1f),
-            LightEnergy = 0f,
-            OmniRange = 10.5f,
-            ShadowEnabled = false
-        };
-        _riftPulseLight.AddToGroup("opening_cinematic_fx");
-        parent.AddChild(_riftPulseLight);
-
-        // A narrow broken ring gives the tear a readable silhouette even when
-        // the animated portal membrane is between bright vortex pulses.
-        var ringMaterial = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            AlbedoColor = new Color(.20f, .42f, 1f, .82f),
-            EmissionEnabled = true,
-            Emission = new Color(.12f, .34f, 1f),
-            EmissionEnergyMultiplier = .85f,
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha
-        };
-        var ring = new MeshInstance3D
-        {
-            Name = "CinematicRiftOuterRim",
-            Mesh = new TorusMesh
-            {
-                InnerRadius = 3.35f,
-                OuterRadius = 3.52f,
-                Rings = 8,
-                RingSegments = 56
-            },
-            MaterialOverride = ringMaterial,
-            Position = new Vector3(-3.8f, 2.8f, -7.42f),
-            RotationDegrees = new Vector3(90f, 0f, -7f),
-            Scale = new Vector3(.82f, 1.22f, .32f),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Visible = false
-        };
-        ring.AddToGroup("opening_cinematic_fx");
-        parent.AddChild(ring);
-        _riftOuterRim = ring;
-    }
-
     private void BuildPresentationLayer()
     {
         _chapter = new Label
@@ -524,25 +428,9 @@ public partial class OpeningCinematic : Control
             return;
 
         _riftRevealStarted = true;
-        _riftRevealElapsed = 0f;
-        if (_riftPortal is not null && GodotObject.IsInstanceValid(_riftPortal))
-            _riftPortal.Visible = true;
-        if (_riftPulseLight is not null && GodotObject.IsInstanceValid(_riftPulseLight))
-            _riftPulseLight.LightEnergy = .12f;
-
-        if (_riftOuterRim is not null && GodotObject.IsInstanceValid(_riftOuterRim))
-            _riftOuterRim.Visible = true;
-
         _heroAnimationDriver.SetLookTarget(_riftLookTarget);
         if (!_heroAnimationDriver.PlayAction("Cinematic_RiftAwakening"))
         {
-            _riftRevealStarted = false;
-            if (_riftPortal is not null && GodotObject.IsInstanceValid(_riftPortal))
-                _riftPortal.Visible = false;
-            if (_riftOuterRim is not null && GodotObject.IsInstanceValid(_riftOuterRim))
-                _riftOuterRim.Visible = false;
-            if (_riftPulseLight is not null && GodotObject.IsInstanceValid(_riftPulseLight))
-                _riftPulseLight.LightEnergy = 0f;
             GD.PushWarning("[EOTR][CINEMATIC] Original hero rig has no Rift Awakening performance clip.");
             return;
         }
@@ -581,8 +469,6 @@ public partial class OpeningCinematic : Control
             return;
 
         _elapsed += delta;
-        UpdateRiftRevealPresentation((float)delta);
-
         int index = Math.Min(ArabicCaptions.Length - 1,
             (int)(_elapsed / (Duration / ArabicCaptions.Length)));
         if (index != _captionIndex)
@@ -591,42 +477,6 @@ public partial class OpeningCinematic : Control
         if (_elapsed >= Duration)
             Finish();
     }
-
-    private void UpdateRiftRevealPresentation(float delta)
-    {
-        if (!_riftRevealStarted || _riftRevealPortalIsUnavailable())
-            return;
-
-        _riftRevealElapsed += delta;
-        float opening = Mathf.Clamp(_riftRevealElapsed / 1.15f, 0f, 1f);
-        opening = opening * opening * (3f - 2f * opening);
-        float pulse = .88f + .12f * MathF.Sin(_riftRevealElapsed * 5.2f);
-        float closing = Mathf.Clamp((_riftRevealElapsed - 4.85f) / 1.05f, 0f, 1f);
-        float intensity = Mathf.Lerp(.22f, 3.15f, opening) * pulse;
-        intensity *= 1f - closing;
-
-        _riftPortalMaterial!.SetShaderParameter("portal_intensity", intensity);
-        if (_riftPulseLight is not null && GodotObject.IsInstanceValid(_riftPulseLight))
-        {
-            _riftPulseLight.LightEnergy = Mathf.Lerp(.12f, 2.55f, opening) *
-                (.84f + .16f * MathF.Sin(_riftRevealElapsed * 4.6f)) *
-                (1f - closing);
-        }
-
-        if (_riftRevealElapsed >= 5.95f)
-        {
-            if (_riftPortal is not null && GodotObject.IsInstanceValid(_riftPortal))
-                _riftPortal.Visible = false;
-            if (_riftPulseLight is not null && GodotObject.IsInstanceValid(_riftPulseLight))
-                _riftPulseLight.LightEnergy = 0f;
-            if (_riftOuterRim is not null && GodotObject.IsInstanceValid(_riftOuterRim))
-                _riftOuterRim.Visible = false;
-        }
-    }
-
-    private bool _riftRevealPortalIsUnavailable() =>
-        _riftPortal is null || !GodotObject.IsInstanceValid(_riftPortal) ||
-        _riftPortalMaterial is null || !GodotObject.IsInstanceValid(_riftPortalMaterial);
 
     private void SetCaption(int index)
     {
