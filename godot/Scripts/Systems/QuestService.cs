@@ -68,6 +68,29 @@ public partial class QuestService : Node
                 progress.ObjectiveProgress[objective.Id] = Math.Max(
                     progress.ObjectiveProgress.GetValueOrDefault(objective.Id), 1);
             }
+            else if (objective.SignalId.StartsWith(
+                "world.item_acquired.", StringComparison.Ordinal))
+            {
+                // Backfill only explicit item-acquired objectives from a still-owned item.
+                // Region-resource objectives retain their separate provenance and are
+                // never inferred from inventory possession.
+                string itemId = objective.SignalId["world.item_acquired.".Length..];
+                int ownedQuantity = InventoryService.Instance.Count(itemId);
+                if (ownedQuantity > 0)
+                {
+                    progress.ObjectiveProgress[objective.Id] = Math.Max(
+                        progress.ObjectiveProgress.GetValueOrDefault(objective.Id),
+                        Math.Min(objective.RequiredCount, ownedQuantity));
+                }
+            }
+            else if (objective.SignalId.StartsWith(
+                "world.door_opened.", StringComparison.Ordinal))
+            {
+                // Legacy saves persist opened doors independently of QuestService.SignalHistory.
+                string doorId = objective.SignalId["world.door_opened.".Length..];
+                if (WorldPersistentState.Instance.IsDoorOpened(doorId))
+                    progress.ObjectiveProgress[objective.Id] = objective.RequiredCount;
+            }
         }
 
         progress.Completed = definition.Objectives.All(objective =>
