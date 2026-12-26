@@ -1389,14 +1389,6 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
             cyl("AwakeningEnergySpine", (sign * 0.28, 0.05, 1.82),
                 (sign * 0.40, 0.05, 2.08), 0.055, aura_mat, "Chest", 0.012, 8)
         torus("AwakeningHalo", (0, 0.04, 2.42), 0.19, 0.022, aura_mat, "Head")
-        for sign in (-1, 1):
-            plate("Awakening_RiftChannel_" + ("L" if sign < 0 else "R"),
-                  (sign * .105, -.255, 1.49), .052, .205, .028,
-                  aura_mat, "Chest", taper=.76, crown=.010)
-        for sign in (-1, 1):
-            cyl("AwakeningEnergySpine", (sign * 0.28, 0.05, 1.82),
-                (sign * 0.40, 0.05, 2.08), 0.055, aura_mat, "Chest", 0.012, 8)
-        torus("AwakeningHalo", (0, 0.04, 2.42), 0.19, 0.022, aura_mat, "Head")
     elif form_name == "WildheartAscension":
         # Root/leaf silhouette and antler crown are geometry, not a colour-only recolour.
         for sign in (-1, 1):
