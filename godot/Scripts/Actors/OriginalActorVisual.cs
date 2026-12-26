@@ -336,24 +336,16 @@ public partial class OriginalActorVisual : Node3D
         Node3D? importedRoot = _importedRoot;
         if (importedRoot is not null && GodotObject.IsInstanceValid(importedRoot))
         {
-            // FBX rigs can contain nested AnimationPlayers and BoneAttachments.
-            // Stop every animation writer and clear every path cache while the
-            // hierarchy is still attached. Do not detach/free imported descendants
-            // manually: Godot must run their normal EXIT_TREE and renderer teardown.
+            // Materialize the complete hierarchy before changing it. Some FBX rigs
+            // have several nested AnimationPlayers and BoneAttachments; freeing only
+            // the imported root leaves their native skeleton/renderer dependencies
+            // alive in Godot 4.8. Stop writers, detach bone links, and explicitly
+            // destroy the imported hierarchy from leaves to root while it is live.
             Node[] importedNodes = FindDescendants<Node>(importedRoot).ToArray();
             AnimationPlayer[] animationPlayers =
                 importedNodes.OfType<AnimationPlayer>().ToArray();
             BoneAttachment3D[] attachments =
                 importedNodes.OfType<BoneAttachment3D>().ToArray();
-
-            foreach (AnimationPlayer player in animationPlayers)
-            {
-                if (!GodotObject.IsInstanceValid(player))
-                    continue;
-                player.Stop();
-                player.ClearQueue();
-                player.ClearCaches();
-            }
 
             if (_teardownDiagnosticsEnabled)
             {
@@ -367,11 +359,58 @@ public partial class OriginalActorVisual : Node3D
                 PendingBoneAttachments.AddRange(attachments);
             }
 
-            // Queue deletion on the attached root. The host actor/fixture remains
-            // the owner; Godot drains the imported hierarchy, skeleton signals,
-            // meshes and shared materials through the normal SceneTree lifecycle.
-            if (!importedRoot.IsQueuedForDeletion())
-                importedRoot.QueueFree();
+            // Animation paths are resolved relative to the still-attached skeleton.
+            // Clear caches before removing a target node so Godot never asks for a
+            // path on a detached FBX child during deferred shutdown.
+            foreach (AnimationPlayer player in animationPlayers)
+            {
+                if (!GodotObject.IsInstanceValid(player))
+                    continue;
+                player.Stop();
+                player.ClearQueue();
+                player.ClearCaches();
+            }
+
+            // BoneAttachment3D maintains a live binding into Skeleton3D. Explicitly
+            // remove that binding while both nodes are still inside the SceneTree.
+            foreach (BoneAttachment3D attachment in attachments)
+            {
+                if (!GodotObject.IsInstanceValid(attachment))
+                    continue;
+                attachment.BoneName = "";
+                attachment.BoneIdx = -1;
+                attachment.UseExternalSkeleton = false;
+                attachment.ExternalSkeleton = new NodePath();
+                Node? attachmentParent = attachment.GetParent();
+                if (attachmentParent is not null && GodotObject.IsInstanceValid(attachmentParent))
+                    attachmentParent.RemoveChild(attachment);
+                attachment.Free();
+            }
+
+            // AnimationPlayers own path caches and can keep AnimationMixer targets
+            // referenced after the rig root is detached. Free them before skeletons.
+            foreach (AnimationPlayer player in animationPlayers)
+            {
+                if (!GodotObject.IsInstanceValid(player))
+                    continue;
+                Node? animationParent = player.GetParent();
+                if (animationParent is not null && GodotObject.IsInstanceValid(animationParent))
+                    animationParent.RemoveChild(player);
+                player.Free();
+            }
+
+            // Materialized preorder reversed guarantees every child is detached and
+            // freed before its parent. This also releases MeshInstance3D, Skeleton3D,
+            // collision nodes and intermediate FBX Node3D wrappers synchronously.
+            foreach (Node node in importedNodes.Reverse())
+            {
+                if (!GodotObject.IsInstanceValid(node))
+                    continue;
+                Node? parent = node.GetParent();
+                if (parent is not null && GodotObject.IsInstanceValid(parent))
+                    parent.RemoveChild(node);
+                node.Free();
+            }
         }
 
         _clips.Clear();
