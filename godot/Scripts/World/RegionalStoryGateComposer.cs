@@ -61,6 +61,8 @@ public static class RegionalStoryGateComposer
         PackedScene? leafPacked = GD.Load<PackedScene>(LeafAssetPath);
         if (framePacked is null || leafPacked is null)
         {
+            framePacked?.Dispose();
+            leafPacked?.Dispose();
             GD.PushError(
                 $"[EOTR][STORY_GATE] Required original Blender assets are missing. " +
                 $"Frame='{FrameAssetPath}' loaded={framePacked is not null}; " +
@@ -69,15 +71,31 @@ public static class RegionalStoryGateComposer
             return null;
         }
 
-        Node frameNode = framePacked.Instantiate();
-        Node leafNode = leafPacked.Instantiate();
+        Node? frameNode = null;
+        Node? leafNode = null;
+        try
+        {
+            frameNode = framePacked.Instantiate();
+            leafNode = leafPacked.Instantiate();
+        }
+        finally
+        {
+            // The gate assembly owns the live frame/leaf nodes; only the temporary
+            // PackedScene wrappers are released here. This executes on every
+            // success/failure path, including an exception during either clone.
+            framePacked.Dispose();
+            leafPacked.Dispose();
+        }
+
         if (frameNode is not Node3D frameVisual ||
             leafNode is not Node3D leafVisual ||
             !HasOriginalBlenderGeometry(frameVisual) ||
             !HasOriginalBlenderGeometry(leafVisual))
         {
-            frameNode.Free();
-            leafNode.Free();
+            if (GodotObject.IsInstanceValid(frameNode))
+                frameNode.QueueFree();
+            if (GodotObject.IsInstanceValid(leafNode))
+                leafNode.QueueFree();
             GD.PushError(
                 "[EOTR][STORY_GATE] Imported Void Vault gate FBXs did not retain " +
                 "their authored one-mesh PBR geometry/import metadata.");
