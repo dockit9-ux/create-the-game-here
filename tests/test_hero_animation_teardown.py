@@ -180,7 +180,10 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("GetSceneStateAndRelease(packed)", test_methods)
         self.assertNotIn("packed.Instantiate()", test_methods)
         self.assertNotIn("packed.Instantiate<", test_methods)
-        self.assertNotIn("packed.GetState()", test_methods)
+        self.assertEqual(test_methods.count("packed.GetState()"), 1)
+        self.assertIn("SceneState sceneState = packed.GetState()", test_methods)
+        self.assertLess(test_methods.index("SceneState sceneState = packed.GetState()"),
+            test_methods.index("Node root = InstantiateAndRelease(packed)"))
 
     def test_enemy_boss_and_merchant_hosts_release_owned_original_visuals_on_exit(self):
         enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
