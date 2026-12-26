@@ -62,6 +62,14 @@ public partial class TestRunner : Node
                 .SequenceEqual(GameCatalog.Regions.Select(region => region.Id));
         Check(campaignCatalogValid,
             "five_chapter_main_campaign_links_one_bilingual_main_quest_boss_and_optional_secret_per_region");
+        bool campaignQuestsMatchPlayableStoryAndChoices =
+            CampaignProgressionCatalog.Chapters.Select(chapter => chapter.QuestId)
+                .SequenceEqual(CampaignChapterJournal.Chapters.Select(chapter => chapter.MainQuestId)) &&
+            CampaignProgressionCatalog.Chapters.All(chapter =>
+                NarrativeChoiceCatalog.Choices.Count(choice =>
+                    choice.UnlockQuestId == chapter.QuestId) == 1);
+        Check(campaignQuestsMatchPlayableStoryAndChoices,
+            "finale_progression_uses_the_same_five_main_quests_and_permanent_choices_as_the_live_story_journal");
         if (campaignIssues.Length > 0)
             GD.PushError("[EOTR][CAMPAIGN] " + string.Join(" | ", campaignIssues));
 
