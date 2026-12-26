@@ -252,7 +252,12 @@ public partial class OriginalActorVisual : Node3D
         _talking = false;
         RestoreJawPose();
         Node3D? importedRoot = _importedRoot;
-        AnimationPlayer? animationPlayer = _animationPlayer;
+        AnimationPlayer[] animationPlayers = importedRoot is not null &&
+            GodotObject.IsInstanceValid(importedRoot)
+            ? FindDescendants<AnimationPlayer>(importedRoot).ToArray()
+            : _animationPlayer is not null && GodotObject.IsInstanceValid(_animationPlayer)
+                ? new[] { _animationPlayer }
+                : Array.Empty<AnimationPlayer>();
 
         // Imported FBX rigs can contain BoneAttachment3D nodes which subscribe to
         // Skeleton3D.skeleton_updated. Explicitly unbind every attachment while the
@@ -269,19 +274,41 @@ public partial class OriginalActorVisual : Node3D
                     continue;
 
                 TeardownBoneAttachmentsObserved++;
-                if (attachment.BoneIdx >= 0)
-                    attachment.BoneIdx = -1;
-                if (attachment.BoneIdx < 0)
+
+                // BoneAttachment3D.set_bone_idx() calls _check_bind() again.
+                // If BoneName remains populated, setting BoneIdx=-1 immediately
+                // resolves that old name and reconnects skeleton_updated. Clear
+                // the name first so the setter has no bone to rediscover, which
+                // lets _check_unbind() disconnect the original skeleton signal.
+                attachment.BoneName = "";
+                attachment.BoneIdx = -1;
+                if (attachment.UseExternalSkeleton)
+                    attachment.UseExternalSkeleton = false;
+                attachment.ExternalSkeleton = new NodePath();
+
+                if (attachment.BoneIdx < 0 && string.IsNullOrEmpty(attachment.BoneName))
                     TeardownBoneAttachmentsUnbound++;
             }
         }
 
-        if (animationPlayer is not null &&
-            GodotObject.IsInstanceValid(animationPlayer))
+        // Free every AnimationPlayer explicitly before releasing its imported
+        // hierarchy. FBX rigs may have nested players; stopping only the first
+        // player is insufficient when separate players retain animation caches.
+        foreach (AnimationPlayer player in animationPlayers)
         {
-            animationPlayer.Stop();
-            animationPlayer.ClearQueue();
-            animationPlayer.ClearCaches();
+            if (!GodotObject.IsInstanceValid(player))
+                continue;
+
+            player.Stop();
+            player.ClearQueue();
+            player.ClearCaches();
+            Node? animationParent = player.GetParent();
+            if (animationParent is not null)
+                animationParent.RemoveChild(player);
+            player.Free();
+
+            if (GodotObject.IsInstanceValid(player))
+                TeardownAnimationPlayersStillValidAfterFree++;
         }
 
         // Measure whether Godot invalidates the imported subtree synchronously.
@@ -304,9 +331,6 @@ public partial class OriginalActorVisual : Node3D
 
                 if (GodotObject.IsInstanceValid(importedRoot))
                     TeardownRootsStillValidAfterFree++;
-                if (animationPlayer is not null &&
-                    GodotObject.IsInstanceValid(animationPlayer))
-                    TeardownAnimationPlayersStillValidAfterFree++;
             }
         }
 
