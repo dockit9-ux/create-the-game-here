@@ -121,6 +121,14 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("actorVisualsReleasedAtShutdown={actorVisualsReleasedAtShutdown}", runner)
         self.assertIn("pbrTextureSetsReleased={releasedPbrSets}", runner)
 
+    def test_shutdown_cleanup_timer_runs_even_when_test_tree_is_paused(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("bool wasPausedBeforeShutdown = shutdownTree.Paused", runner)
+        self.assertIn("shutdownTree.Paused = false", runner)
+        self.assertIn("shutdownTree.CreateTimer(.12, true).Timeout += FinishTestRunnerAfterCleanup", runner)
+        self.assertIn("tree.Paused = false;", runner)
+        self.assertIn('[EOTR][TEST_CLEANUP] shutdown callback started.', runner)
+
     def test_runtime_pool_releases_retained_nodes_and_packed_scenes(self):
         pool = read("godot/Scripts/Systems/RuntimeObjectPool.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")
