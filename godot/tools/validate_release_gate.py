@@ -29,6 +29,7 @@ REQUIRED_GATES = (
     "arabic_english_localization",
     "offline_save_and_unity_migration",
     "mobile_controls_and_accessibility",
+    "five_region_lightmap_bakes_and_reflections",
     "rendering_and_performance_acceptance",
     "full_playthrough_and_regression_qa",
     "android_device_acceptance",
@@ -39,7 +40,7 @@ REQUIRED_GATES = (
 # gate must belong to exactly one priority so a broad category cannot be silently skipped.
 REQUIRED_PRIORITY_GROUPS = (
     ("character_art", ("complete_hero_and_character_art", "original_blender_and_asset_integrity")),
-    ("final_lighting_and_visual_acceptance", ("rendering_and_performance_acceptance",)),
+    ("final_lighting_and_visual_acceptance", ("five_region_lightmap_bakes_and_reflections", "rendering_and_performance_acceptance")),
     ("animation_combat_and_transformations", ("animation_and_cinematics", "combat_ai_bosses_and_abilities")),
     ("original_audio_music_and_vfx", ("complete_audio_and_vfx",)),
     ("five_region_world_and_interactions", ("five_complete_regions_and_world_streaming", "rpg_progression_quests_and_interactions")),
