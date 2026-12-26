@@ -28,7 +28,18 @@ public partial class GameplayController : Node3D
             return;
         }
 
-        PlayerCharacter player = packedPlayer.Instantiate<PlayerCharacter>();
+        PlayerCharacter player;
+        try
+        {
+            player = packedPlayer.Instantiate<PlayerCharacter>();
+        }
+        finally
+        {
+            // The instantiated player owns its live node hierarchy. Release this
+            // temporary PackedScene wrapper so scene startup/restart does not keep
+            // an extra managed/native resource reference for the process lifetime.
+            packedPlayer.Dispose();
+        }
         player.Position = GameState.Instance.PlayerPosition.LengthSquared() < .1f
             ? new Vector3(0, 1.2f, 0)
             : GameState.Instance.PlayerPosition;
