@@ -198,6 +198,18 @@ public static class CombatImpactFeedback
         return true;
     }
 
+    /// <summary>
+    /// Releases the immutable mesh/material/particle cache at a test-runner or
+    /// application shutdown boundary. Live impact nodes must have completed their
+    /// short presentation lifetime before this is called.
+    /// </summary>
+    public static int ClearResourceCache()
+    {
+        int released = ResourceCache.Count;
+        ResourceCache.Clear();
+        return released;
+    }
+
     public static float ResolveFlashScale(bool critical) => critical ? 1.65f : 1.25f;
     public static int ResolveSparkCount(bool critical) => critical ? 12 : 8;
     public static int CachedStyleResourceSetCount => ResourceCache.Count;
