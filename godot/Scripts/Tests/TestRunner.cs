@@ -122,6 +122,9 @@ public partial class TestRunner : Node
         Check(campaignJournalBilingual,
             "five_chapter_main_campaign_progress_is_visible_in_arabic_and_english_quest_journal");
 
+        Check(TestCampaignDecisionRoutesAndSaveRestore(),
+            "five_regional_story_decisions_resolve_three_irreversible_campaign_routes_and_survive_save_restore");
+
         bool regionalActivitiesValid = RegionalActivityCatalog.Validate(out string[] activityIssues);
         Check(regionalActivitiesValid && RegionalActivityCatalog.Total >= 19 &&
             GameCatalog.Regions.All(region =>
@@ -5150,6 +5153,119 @@ public partial class TestRunner : Node
         return separator >= 0 && separator < clipName.Length - 1
             ? clipName[(separator + 1)..]
             : clipName;
+    }
+
+    private bool TestCampaignDecisionRoutesAndSaveRestore()
+    {
+        WorldSnapshot worldBefore = WorldService.Instance.Capture();
+        QuestSnapshot questsBefore = QuestService.Instance.Capture();
+        InventorySnapshot inventoryBefore = InventoryService.Instance.Capture();
+        ProgressionSnapshot progressionBefore = ProgressionService.Instance.Capture();
+        PlayerSnapshot playerBefore = GameState.Instance.Capture();
+
+        bool RunRoute(CampaignEndingRoute expectedRoute, int restorationChoices)
+        {
+            // Each route begins from the same isolated campaign state. Only the
+            // five completed regional quest milestones and final boss are seeded;
+            // all decisions are committed through QuestService's real save path.
+            QuestService.Instance.Restore(questsBefore);
+            WorldService.Instance.Restore(worldBefore);
+            InventoryService.Instance.Restore(inventoryBefore);
+            ProgressionService.Instance.Restore(progressionBefore);
+            GameState.Instance.Restore(playerBefore);
+
+            foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices)
+                QuestService.Instance.CompletedQuests.Add(choice.UnlockQuestId);
+
+            WorldService.Instance.CompletedBosses.Add("boss.rift_sovereign");
+
+            for (int index = 0; index < NarrativeChoiceCatalog.Choices.Count; index++)
+            {
+                NarrativeChoiceDefinition choice = NarrativeChoiceCatalog.Choices[index];
+                bool restore = index < restorationChoices;
+                NarrativeChoiceOption selected = restore ? choice.First : choice.Second;
+                if (!QuestService.Instance.TryRecordStoryChoice(
+                        choice.Id, selected.Id, out NarrativeChoiceOption? recorded) ||
+                    recorded is null || recorded.Id != selected.Id)
+                    return false;
+
+                // A decision is permanent. The opposite answer must not replace it
+                // even before a save/load cycle.
+                if (index == 0)
+                {
+                    string opposite = restore ? choice.Second.Id : choice.First.Id;
+                    if (QuestService.Instance.TryRecordStoryChoice(choice.Id, opposite, out _))
+                        return false;
+                }
+            }
+
+            CampaignConsequenceOutcome outcome =
+                CampaignConsequenceCatalog.Resolve(QuestService.Instance.StoryChoices);
+            if (!outcome.HasAllFiveDecisions ||
+                outcome.Route != expectedRoute ||
+                outcome.DecisionsRecorded != 5 ||
+                !WorldService.Instance.HasPersistentFlag(
+                    "campaign.route." + CampaignConsequenceCatalog.GetRouteId(outcome)) ||
+                !WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked"))
+                return false;
+
+            // Exercise the same persisted snapshots used by SaveService, then
+            // restore them after clearing the live state.
+            QuestSnapshot savedQuests = QuestService.Instance.Capture();
+            WorldSnapshot savedWorld = WorldService.Instance.Capture();
+            QuestService.Instance.Restore(questsBefore);
+            WorldService.Instance.Restore(worldBefore);
+            QuestService.Instance.Restore(savedQuests);
+            WorldService.Instance.Restore(savedWorld);
+
+            CampaignConsequenceOutcome restoredOutcome =
+                CampaignConsequenceCatalog.Resolve(QuestService.Instance.StoryChoices);
+            return restoredOutcome == outcome &&
+                QuestService.Instance.HasAllCompletedCampaignDecisions &&
+                WorldService.Instance.HasPersistentFlag(
+                    "campaign.route." + CampaignConsequenceCatalog.GetRouteId(outcome)) &&
+                WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
+        }
+
+        try
+        {
+            bool restoration = RunRoute(CampaignEndingRoute.Restoration, 5);
+            bool balance = RunRoute(CampaignEndingRoute.Balance, 3);
+            bool containment = RunRoute(CampaignEndingRoute.Containment, 0);
+
+            QuestService.Instance.Restore(questsBefore);
+            WorldService.Instance.Restore(worldBefore);
+            InventoryService.Instance.Restore(inventoryBefore);
+            ProgressionService.Instance.Restore(progressionBefore);
+            GameState.Instance.Restore(playerBefore);
+
+            // Four decisions are never enough to unlock a route, even when the
+            // final boss has already been defeated.
+            foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices)
+                QuestService.Instance.CompletedQuests.Add(choice.UnlockQuestId);
+            WorldService.Instance.CompletedBosses.Add("boss.rift_sovereign");
+            foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices.Take(4))
+            {
+                if (!QuestService.Instance.TryRecordStoryChoice(
+                        choice.Id, choice.First.Id, out _))
+                    return false;
+            }
+            CampaignConsequenceOutcome incomplete =
+                CampaignConsequenceCatalog.Resolve(QuestService.Instance.StoryChoices);
+            bool failClosed = !incomplete.HasAllFiveDecisions &&
+                incomplete.Route == CampaignEndingRoute.Unresolved &&
+                !WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
+
+            return restoration && balance && containment && failClosed;
+        }
+        finally
+        {
+            QuestService.Instance.Restore(questsBefore);
+            WorldService.Instance.Restore(worldBefore);
+            InventoryService.Instance.Restore(inventoryBefore);
+            ProgressionService.Instance.Restore(progressionBefore);
+            GameState.Instance.Restore(playerBefore);
+        }
     }
 
     private async Task<bool> TestDelayedPoolReleaseDoesNotReturnReusedLease()
