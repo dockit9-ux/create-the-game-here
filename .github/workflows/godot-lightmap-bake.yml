@@ -1,0 +1,163 @@
+name: Godot GPU Lightmap Bake — Five Regions and Streamed Chunks
+
+on:
+  push:
+    branches:
+      - feature/aaa-final-art-lighting-acceptance
+    paths:
+      - "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs"
+      - "godot/Scripts/Tests/TestRunner.cs"
+      - "godot/tools/configure_lightmap_imports.py"
+      - "godot/art/**"
+      - ".github/workflows/godot-lightmap-bake.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: godot-lightmap-bake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bake:
+    name: Bake and reopen real LightmapGIData on Vulkan software GPU
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout production feature branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install Xvfb and Vulkan software rendering stack
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes xvfb mesa-vulkan-drivers libvulkan1 vulkan-tools
+
+      - name: Download checksum-pinned Godot 4.8 Mono editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_BASE="https://github.com/godotengine/godot/releases/download/4.8-stable"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/godot-mono.zip" \
+            "$GODOT_BASE/Godot_v4.8-stable_mono_linux_x86_64.zip"
+          echo "f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324  $RUNNER_TEMP/godot-mono.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/godot-mono"
+          unzip -oq "$RUNNER_TEMP/godot-mono.zip" -d "$RUNNER_TEMP/godot-mono"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot-mono" -maxdepth 2 -type f -name 'Godot_v4.8-stable_mono_linux.x86_64' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version
+
+      - name: Validate lavapipe Vulkan adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          LVP_ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$LVP_ICD"
+          echo "VK_ICD_FILENAMES=$LVP_ICD" >> "$GITHUB_ENV"
+          echo "LIBGL_ALWAYS_SOFTWARE=1" >> "$GITHUB_ENV"
+          export VK_ICD_FILENAMES="$LVP_ICD"
+          export LIBGL_ALWAYS_SOFTWARE=1
+          vulkaninfo --summary | tee "$RUNNER_TEMP/vulkan-summary.txt"
+          grep -Ei "llvmpipe|lavapipe" "$RUNNER_TEMP/vulkan-summary.txt"
+
+      - name: Restore and compile Godot C# editor plugin
+        run: |
+          dotnet restore godot/EchoesOfTheRift.sln
+          dotnet build godot/EchoesOfTheRift.sln --configuration Debug --no-restore
+
+      - name: First Godot import to create source FBX import sidecars
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 900
+
+      - name: Configure static environment FBXs for actual baking
+        run: |
+          python3 godot/tools/configure_lightmap_imports.py --project-root godot
+          python3 godot/tools/configure_lightmap_imports.py --project-root godot --check
+
+      - name: Run Godot editor with Vulkan and bake all five regions plus 64 streamed chunks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/eotr-xdg-runtime"
+          chmod 700 "$RUNNER_TEMP/eotr-xdg-runtime"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/eotr-xdg-runtime"
+          export EOTR_BAKE_LIGHTMAPS=1
+          export GODOT_SILENCE_ROOT_WARNING=1
+          set +e
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24" \
+            "$GODOT_BIN" --editor --path godot \
+            --rendering-method mobile --rendering-driver vulkan --quit-after 36000 \
+            2>&1 | tee "$RUNNER_TEMP/godot-lightmap-bake.log"
+          GODOT_EXIT=${PIPESTATUS[0]}
+          set -e
+          if [ "$GODOT_EXIT" -ne 0 ]; then
+            echo "Godot GPU bake editor exited with code $GODOT_EXIT"
+            exit "$GODOT_EXIT"
+          fi
+          grep -F "[EOTR][LIGHTMAP_BAKE_COMPLETE]" "$RUNNER_TEMP/godot-lightmap-bake.log"
+          VERIFIED="$(grep -cF "[EOTR][LIGHTMAP_BAKE_VERIFY]" "$RUNNER_TEMP/godot-lightmap-bake.log")"
+          test "$VERIFIED" -eq 69
+          grep -F "region_scenes=5" "$RUNNER_TEMP/godot-lightmap-bake.log"
+          grep -F "streamed_lod0_chunks=64" "$RUNNER_TEMP/godot-lightmap-bake.log"
+
+      - name: Reimport saved LightmapGIData and atlas images
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 1200
+
+      - name: Reopen all 69 scenes and assert real baked atlas data (no APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export EOTR_REQUIRE_BAKED_LIGHTMAPS=1
+          set +e
+          "$GODOT_BIN" --headless --verbose --path godot res://scenes/test_runner.tscn --quit-after 1800 \
+            2>&1 | tee "$RUNNER_TEMP/godot-baked-lightmap-acceptance.log"
+          GODOT_EXIT=${PIPESTATUS[0]}
+          set -e
+          if [ "$GODOT_EXIT" -ne 0 ]; then
+            echo "Baked LightmapGI runtime acceptance exited with code $GODOT_EXIT"
+            exit "$GODOT_EXIT"
+          fi
+          grep -F "all_five_region_scenes_and_64_streamed_lod0_chunks_reload_real_saved_lightmap_data" "$RUNNER_TEMP/godot-baked-lightmap-acceptance.log"
+          grep -F "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-baked-lightmap-acceptance.log"
+          test ! -e godot/Builds/Android/EchoesOfTheRift-debug.apk
+
+      - name: Commit baked scene, LightmapGIData and atlas resources
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/scenes/generated/regions
+          if git diff --cached --quiet; then
+            echo "No new baked scene or LightmapGIData outputs were produced."
+            exit 1
+          fi
+          echo "Baked artifact inventory:"
+          git diff --cached --stat
+          git commit -m "art: bake and persist LightmapGI data for five regions and streamed chunks"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:$GITHUB_REF_NAME"
+
+      - name: Assert no Android package was exported
+        run: |
+          test ! -e godot/Builds/Android/EchoesOfTheRift-debug.apk
+          echo "Lightmap baking and acceptance completed without an APK export."
