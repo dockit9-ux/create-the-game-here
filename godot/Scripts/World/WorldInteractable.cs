@@ -597,7 +597,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         if (primaryQuantity > 0)
             QuestService.Instance.RecordItemAcquired(primaryId, primaryQuantity);
         if (bonusQuantity > 0)
-            QuestService.Instance.RecordItemAcquired(bonusId, bonusQuantity);
+            QuestService.Instance.AddProgressBySignal("world.item_acquired." + bonusId, bonusQuantity);
         WorldService.Instance.RecordTreasureOpened();
         CacheOpened?.Invoke();
         PlayTreasureChestOpenPresentation();
@@ -685,7 +685,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         _doorOpening = false;
         WorldPersistentState.Instance.MarkDoorOpened(Identifier);
         QuestService.Instance.AddProgressBySignal("world.ancient_door_opened");
-        QuestService.Instance.RecordDoorOpened(Identifier);
+        QuestService.Instance.AddProgressBySignal("world.door_opened." + Identifier);
         SetDoorSolidCollisionEnabled(false);
         if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
             GD.PushWarning($"Ancient door '{Identifier}' opened, but the checkpoint could not be written.");

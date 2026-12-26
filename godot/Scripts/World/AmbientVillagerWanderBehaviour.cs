@@ -10,8 +10,18 @@ namespace EchoesOfTheRift.World;
 /// uses an authored day route and a compact night/home route, and drives the original
 /// imported Walk/Idle clips. It pauses during dialogue and with the gameplay tree.
 /// </summary>
+public enum AmbientRoutinePhase
+{
+    Morning,
+    Work,
+    Evening,
+    Night
+}
+
 public partial class AmbientVillagerWanderBehaviour : Node3D
 {
+    public const float NightStartHour = 20f;
+    public const float NightEndHour = 5f;
     [Export] public Godot.Collections.Array<Vector3> Waypoints { get; set; } = new();
     [Export] public Godot.Collections.Array<Vector3> DawnWaypoints { get; set; } = new();
     [Export] public Godot.Collections.Array<Vector3> EveningWaypoints { get; set; } = new();
@@ -40,6 +50,18 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
     private bool _awaitingAvoidanceVelocity;
 
     public bool HasRoute => Waypoints is not null && Waypoints.Count >= 2;
+    public Godot.Collections.Array<Vector3> WorkWaypoints => Waypoints;
+    public bool HasWorkRoute => HasRoute;
+    public bool HasCompleteDailySchedule =>
+        HasWorkRoute && HasDawnRoute && HasEveningRoute && HasNightRoute;
+    public AmbientRoutinePhase CurrentPhase => _schedulePeriod switch
+    {
+        NpcRoutinePeriod.Dawn => AmbientRoutinePhase.Morning,
+        NpcRoutinePeriod.Day => AmbientRoutinePhase.Work,
+        NpcRoutinePeriod.Evening => AmbientRoutinePhase.Evening,
+        NpcRoutinePeriod.Night => AmbientRoutinePhase.Night,
+        _ => AmbientRoutinePhase.Work
+    };
     public bool HasNavigationAgent => _navigationAgent is not null &&
         GodotObject.IsInstanceValid(_navigationAgent);
     public bool UsesDynamicAvoidance => HasNavigationAgent && _navigationAgent!.AvoidanceEnabled;
@@ -278,13 +300,23 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
         SetMoving(displacement.LengthSquared() > .00001f);
     }
 
+    public static AmbientRoutinePhase ResolvePhaseForHour(float worldHour) =>
+        ResolveSchedulePeriod(worldHour) switch
+        {
+            NpcRoutinePeriod.Dawn => AmbientRoutinePhase.Morning,
+            NpcRoutinePeriod.Day => AmbientRoutinePhase.Work,
+            NpcRoutinePeriod.Evening => AmbientRoutinePhase.Evening,
+            NpcRoutinePeriod.Night => AmbientRoutinePhase.Night,
+            _ => AmbientRoutinePhase.Work
+        };
+
     public static NpcRoutinePeriod ResolveSchedulePeriod(float worldHour)
     {
         if (!float.IsFinite(worldHour))
             return NpcRoutinePeriod.Day;
 
         float hour = ((worldHour % 24f) + 24f) % 24f;
-        if (hour >= 20f || hour < 5f)
+        if (hour >= NightStartHour || hour < NightEndHour)
             return NpcRoutinePeriod.Night;
         if (hour >= 5f && hour < 8f)
             return NpcRoutinePeriod.Dawn;
@@ -312,22 +344,35 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
         StopNavigationMovement();
     }
 
+    private void SetWorking(bool working)
+    {
+        _npc?.SetAmbientWorkAnimation(working);
+    }
+
     private void SetMoving(bool moving)
     {
         _isMoving = moving;
         if (_npc is null)
             return;
 
-        string clip = moving
-            ? "Walk"
-            : _routineProfile is null
-                ? "Idle"
-                : NpcRoutineCatalog.GetAmbientAnimation(_routineProfile, _schedulePeriod);
-        _npc.SetAmbientRoutineAnimation(clip);
+        if (moving)
+        {
+            SetWorking(false);
+            _npc.SetAmbientMovementAnimation(walking: true);
+            return;
+        }
+
+        string clip = _routineProfile is null
+            ? "Idle"
+            : NpcRoutineCatalog.GetAmbientAnimation(_routineProfile, _schedulePeriod);
+        bool workClip = string.Equals(clip, "Work", StringComparison.Ordinal);
+        SetWorking(workClip);
+        if (!workClip)
+            _npc.SetAmbientRoutineAnimation(clip);
     }
 
     public void Configure(
-        IEnumerable<Vector3> dayRoute,
+        IEnumerable<Vector3> workRoute,
         float speed = 0.62f,
         float rotationSpeed = 260f,
         float pauseSeconds = 1.4f,
@@ -344,7 +389,7 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
             return result;
         }
 
-        Waypoints = ToGodotRoute(dayRoute);
+        Waypoints = ToGodotRoute(workRoute);
         DawnWaypoints = ToGodotRoute(dawnRoute);
         EveningWaypoints = ToGodotRoute(eveningRoute);
         NightWaypoints = ToGodotRoute(nightRoute);

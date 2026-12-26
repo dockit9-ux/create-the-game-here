@@ -137,8 +137,55 @@ public static class RegionPopulationComposer
                     created, out summary, out failure);
 
             Vector3 home = npc.GlobalPosition;
+            float routePhase = (float)(spec.NpcId.Sum(character => (int)character) % 360) *
+                Mathf.Pi / 180f;
+            string npcRole = GameCatalog.NpcById.TryGetValue(
+                spec.NpcId, out NpcDefinition? npcDefinition)
+                ? npcDefinition.Role
+                : routineProfile.RoleId;
+
+            const float morningRadius = 1.55f;
+            const float workRadius = .68f;
+            const float eveningRadius = 2.35f;
+            Vector3 workCenter = home + ResolveWorkOffset(npcRole, routePhase) * .18f;
+
+            Vector3 RoutePoint(Vector3 center, float radius, float angle) =>
+                center + new Vector3(
+                    Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+
             IEnumerable<Vector3> WorldRoute(IEnumerable<Vector3> offsets) =>
                 offsets.Select(offset => home + offset);
+
+            IEnumerable<Vector3> BlendRouteWithAnchor(
+                IEnumerable<Vector3> offsets,
+                Func<int, Vector3> anchor,
+                float weight)
+            {
+                int index = 0;
+                foreach (Vector3 point in WorldRoute(offsets))
+                    yield return point.Lerp(anchor(index++), weight);
+            }
+
+            IEnumerable<Vector3> WorkRoute() =>
+                BlendRouteWithAnchor(
+                    routineProfile.DayOffsets,
+                    index => RoutePoint(workCenter, workRadius,
+                        routePhase + index * Mathf.Tau / Math.Max(2, routineProfile.DayOffsets.Length)),
+                    .14f);
+
+            IEnumerable<Vector3> DawnRoute() =>
+                BlendRouteWithAnchor(
+                    routineProfile.DawnOffsets,
+                    index => RoutePoint(home, morningRadius,
+                        routePhase + index * Mathf.Tau / Math.Max(2, routineProfile.DawnOffsets.Length)),
+                    .12f);
+
+            IEnumerable<Vector3> EveningRoute() =>
+                BlendRouteWithAnchor(
+                    routineProfile.EveningOffsets,
+                    index => RoutePoint(home, eveningRadius,
+                        routePhase + index * Mathf.Tau / Math.Max(2, routineProfile.EveningOffsets.Length)),
+                    .12f);
 
             var routine = new AmbientVillagerWanderBehaviour
             {
@@ -146,18 +193,17 @@ public static class RegionPopulationComposer
                 MoveSpeed = routineProfile.MoveSpeed,
                 TurnSpeedDegrees = routineProfile.TurnSpeedDegrees,
                 PauseAtWaypointSeconds = routineProfile.PauseAtWaypointSeconds,
-                WorkPauseAtWaypointSeconds = Math.Max(4.5f, routineProfile.PauseAtWaypointSeconds * 2.5f),
                 ArrivalDistance = .22f
             };
             npc.AddChild(routine);
             routine.Configure(
-                WorldRoute(routineProfile.DayOffsets),
+                workRoute: WorkRoute(),
                 speed: routineProfile.MoveSpeed,
                 rotationSpeed: routineProfile.TurnSpeedDegrees,
                 pauseSeconds: routineProfile.PauseAtWaypointSeconds,
                 nightRoute: WorldRoute(routineProfile.NightOffsets),
-                eveningRoute: WorldRoute(routineProfile.EveningOffsets),
-                dawnRoute: WorldRoute(routineProfile.DawnOffsets));
+                eveningRoute: EveningRoute(),
+                dawnRoute: DawnRoute());
             npcCount++;
         }
 
