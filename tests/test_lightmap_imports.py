@@ -152,6 +152,16 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("packed.Dispose()", pipeline)
         self.assertIn("PackedScene? previousPacked = ResourceLoader.Load<PackedScene>(scenePath)", pipeline)
 
+    def test_failed_import_collision_shape_frees_both_unparented_nodes(self):
+        post_import = (ROOT / "godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text(encoding="utf-8")
+        marker = "if (shape.Shape is null)"
+        start = post_import.index(marker)
+        end = post_import.index("continue;", start)
+        failure_branch = post_import[start:end]
+        self.assertIn("shape.Free();", failure_branch)
+        self.assertIn("body.Free();", failure_branch)
+        self.assertLess(failure_branch.index("shape.Free();"), failure_branch.index("body.Free();"))
+
     def test_derived_scene_packing_disposes_temporary_packedscene_wrapper(self):
         pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
         start = pipeline.index("private static bool SaveDerivedScene(Node3D root, string path)")
