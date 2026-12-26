@@ -2874,14 +2874,21 @@ public partial class TestRunner : Node
             "unity_schema_v8_real_save_file_migrates_all_progression_inventory_quest_world_and_mobile_settings_without_losing_source");
 
         // Flush queued nodes, physics shapes and renderer instances before the
-        // headless test process exits. Short-lived presentation used by an assertion
-        // is freed explicitly immediately after that assertion.
-        GetTree().CreateTimer(.12).Timeout += FinishTestRunnerAfterCleanup;
+        // headless test process exits. Some pause-safe gameplay regressions leave
+        // the SceneTree paused by design; the acceptance-runner shutdown timer must
+        // still fire so cleanup diagnostics are never skipped on a paused tree.
+        SceneTree shutdownTree = GetTree();
+        bool wasPausedBeforeShutdown = shutdownTree.Paused;
+        shutdownTree.Paused = false;
+        GD.Print($"[EOTR][TEST_CLEANUP] scheduling shutdown; treeWasPaused={wasPausedBeforeShutdown}.");
+        shutdownTree.CreateTimer(.12, true).Timeout += FinishTestRunnerAfterCleanup;
     }
 
     private async void FinishTestRunnerAfterCleanup()
     {
         SceneTree tree = GetTree();
+        tree.Paused = false;
+        GD.Print("[EOTR][TEST_CLEANUP] shutdown callback started.");
         Node[] fixtures = GetChildren().ToArray();
         foreach (Node fixture in fixtures)
         {
