@@ -16,8 +16,9 @@ class CampaignFinaleGateTests(unittest.TestCase):
         self.assertIn("SaveService.Instance.SaveSlot(slot)", source)
         self.assertIn("SaveService.Instance.LoadSlot(slot)", source)
         self.assertIn("allChoicesButNoMainCampaign", source)
-        self.assertIn("fifthChapterStillRequired", source)
-        self.assertIn("endingUnlocksOnlyAfterFullCampaign", source)
+        self.assertIn("fourthRegionalBossStillRequired", source)
+        self.assertIn("endingUnlocksOnlyAfterAllRegionalBosses", source)
+        self.assertIn("final Sovereign can already be defeated", source)
 
 
 if __name__ == "__main__":
