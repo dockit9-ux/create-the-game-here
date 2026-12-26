@@ -9,6 +9,8 @@ on:
       - "godot/Scripts/Tests/TestRunner.cs"
       - "godot/tools/configure_lightmap_imports.py"
       - "godot/art/**"
+      - "tests/**"
+      - "Documentation/GODOT_LIGHTMAP_BAKING.md"
       - ".github/workflows/godot-lightmap-bake.yml"
   workflow_dispatch:
 
@@ -102,7 +104,7 @@ jobs:
           set +e
           xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24" \
             "$GODOT_BIN" --editor --path godot \
-            --rendering-method mobile --rendering-driver vulkan --quit-after 36000 \
+            --rendering-method mobile --rendering-driver vulkan --quit-after 360000 \
             2>&1 | tee "$RUNNER_TEMP/godot-lightmap-bake.log"
           GODOT_EXIT=${PIPESTATUS[0]}
           set -e
