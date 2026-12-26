@@ -2,14 +2,15 @@
 
 Updated: 2026-12-26. Active production branch: `feature/aaa-interiors-five-region-production`. PR #8 integration is merged into this isolated production branch and is not merged into stable `main`.
 
-## Latest no-export production validation — 2026-12-26
+## Latest successful Godot source and gameplay validation — 26 December 2026
 
-- [Godot Source Validation run #51956499361](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51956499361) completed successfully on commit `06dd57eec9e1e5496c09d159491f7da90c313908` in the active production branch.
-- The completed workflow passed the Unity/Godot source-inventory audit, repository and release-manifest regression tests, Godot 4.8 Mono / .NET 10 C# solution build, additive regional FBX checks, full Godot resource import, LightmapGI UV2 sidecar configuration and reimport, per-mesh import diagnostics, and the Godot C# gameplay/save smoke suite.
-- The paired [Repository Quality Gate run #51956499351](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51956499351) also completed successfully.
-- This is a source/import/headless-test checkpoint only. It does **not** approve the hero or enemy/boss art, record final visual quality, prove all Unity behaviors equivalent, complete the branching campaign, confirm real LightmapGIData bakes, or establish physical Android performance. No APK was exported.
-- The release manifest remains `release_ready: false`; the only accepted release gate remains `original_blender_and_asset_integrity`. All other release gates stay closed until their required evidence is produced.
-
+- [Godot Source Validation run #51958916807](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51958916807) completed successfully on commit `0864fd6b2261fa639c0fd743aa1adb95d212c697` in the active production branch.
+- [Repository Quality Gate run #51958916798](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51958916798) passed **527 Python repository/regression tests / 0 failures**.
+- The Godot source-validation workflow passed the Unity/Godot source-inventory audit, release-manifest checks, Godot 4.8 Mono / .NET 10 C# solution build, all additive regional FBX checks, complete Godot resource import, LightmapGI UV2 configuration and reimport, retained static-lightmap import settings, and per-mesh UV diagnostics.
+- The Godot gameplay/save smoke-test step completed successfully. The workflow also verified that no Android package was exported.
+- Campaign finale progression is now aligned with the five live, playable regional main quests and their five permanent narrative decisions. The finale acceptance regression also checks that an already-defeated final Sovereign does not bypass the remaining regional boss sequence.
+- Verification boundary: this run proves source compilation, resource import and headless gameplay/save tests; it does **not** approve the art visually, establish all Unity behaviors as equivalent, or prove full start-to-finish playthrough on a phone. UV2 preparation/reimport is not a real LightmapGIData bake; the bake/reflection gate stays closed. No APK was exported.
+- The release manifest remains `release_ready: false`; the only accepted release gate remains `original_blender_and_asset_integrity`. All other gates remain closed pending their own evidence.
 
 ## Latest verified integration — seven production gaps connected and headless-tested (2026-12-26)
 
