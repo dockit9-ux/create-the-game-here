@@ -519,6 +519,10 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         // Godot is transitioning scene tabs. Retry until the requested scene is
         // actually the active edited root; merely existing in GetOpenScenes is
         // not enough because the editor may have several tabs open.
+        const int retryIntervalFrames = 120;
+        const int maximumOpenAttempts = 5;
+        int nextOpenAttemptFrame = 0;
+        int openAttempts = 0;
         for (int frame = 0; frame < 3600; frame++)
         {
             Node? root = editor.GetEditedSceneRoot();
@@ -526,8 +530,17 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 string.Equals(root.SceneFilePath, scenePath, StringComparison.Ordinal))
                 return root;
 
-            if (frame % 12 == 0)
+            // OpenSceneFromPath can itself present an editor transition/save dialog.
+            // Repeating it every 12 frames while that dialog is still attached causes
+            // duplicate-parent popup errors and can leave the editor on the old tab.
+            // Retry only after a full two seconds, with a strict cap, then let the
+            // scene transition finish or fail through the explicit timeout below.
+            if (frame >= nextOpenAttemptFrame && openAttempts < maximumOpenAttempts)
+            {
                 editor.OpenSceneFromPath(scenePath);
+                openAttempts++;
+                nextOpenAttemptFrame = frame + retryIntervalFrames;
+            }
 
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
