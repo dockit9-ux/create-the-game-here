@@ -19,6 +19,18 @@ def test_campaign_epilogue_stage_uses_original_form_boss_and_citadel_fbx_assets(
     assert "cinematicStage.Configure(outcome.Route, GameState.Instance.ActiveForm)" in hud
 
 
+def test_campaign_epilogue_models_release_temporary_packed_scene_wrappers():
+    stage = read("godot/Scripts/UI/CampaignEndingCinematicStage.cs")
+    start = stage.index("private static Node3D? AddOriginalModel(")
+    end = stage.index("private static string PlayBestClip(", start)
+    method = stage[start:end]
+    assert "ResourceLoader.Load<PackedScene>(" in method
+    assert "instance = packed?.Instantiate()" in method
+    assert "packed?.Dispose()" in method
+    assert method.index("instance = packed?.Instantiate()") < method.index("packed?.Dispose()")
+    assert "instance?.QueueFree()" in method
+
+
 def test_campaign_epilogue_uses_mobile_subviewport_own_world_and_bounded_lighting_fx():
     stage = read("godot/Scripts/UI/CampaignEndingCinematicStage.cs")
     assert "new SubViewportContainer" in stage
