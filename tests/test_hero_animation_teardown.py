@@ -144,6 +144,22 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("impactResourceSetsReleased={impactResourceSetsReleased}", runner)
         self.assertIn("EotrProceduralPbrTextureFactory.ClearCachedTextureSets()", runner)
 
+    def test_region_and_environment_streamers_release_threaded_packed_scenes(self):
+        region_loader = read("godot/Scripts/World/WorldRegionLoader.cs")
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        chunk_streamer = read("godot/Scripts/World/RegionalEnvironmentChunkStreamer.cs")
+        self.assertIn("instance = packed.Instantiate()", region_loader)
+        self.assertIn("packed.Dispose()", region_loader)
+        self.assertEqual(world_builder.count("packed.Dispose()"), 3)
+        self.assertEqual(world_builder.count("instance = packed.Instantiate()"), 3)
+        self.assertIn("packed.Dispose()", chunk_streamer)
+        self.assertIn("instance = packed.Instantiate()", chunk_streamer)
+        stale_start = chunk_streamer.index("if (!_wasCommitted ||")
+        stale_end = chunk_streamer.index("Node? instance = null", stale_start)
+        stale_branch = chunk_streamer[stale_start:stale_end]
+        self.assertIn("packed.Dispose()", stale_branch)
+        self.assertIn("continue;", stale_branch)
+
     def test_region_population_disposes_enemy_and_boss_controller_templates(self):
         composer = read("godot/Scripts/World/RegionPopulationComposer.cs")
         self.assertIn("PackedScene? enemyTemplate = ResourceLoader.Load<PackedScene>", composer)
