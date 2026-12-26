@@ -148,9 +148,14 @@ class LightmapImportProfileTests(unittest.TestCase):
         pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
         self.assertEqual(pipeline.count("source.Dispose();"), 5)
         self.assertEqual(pipeline.count("collisionSource.Dispose();"), 2)
-        self.assertIn("previousPacked?.Dispose()", pipeline)
+        self.assertNotIn("previousPacked?.Dispose()", pipeline)
         self.assertIn("packed.Dispose()", pipeline)
-        self.assertIn("PackedScene? previousPacked = ResourceLoader.Load<PackedScene>(scenePath)", pipeline)
+        self.assertIn("ResourceLoader.Load<LightmapGIData>(lightmapDataPath)", pipeline)
+        self.assertIn("GetLightmapFingerprintSidecarPath(scenePath)", pipeline)
+        prepare_start = pipeline.index("private static void PrepareLightmapBakeStatus(")
+        prepare_end = pipeline.index("private static string ComputeLightmapBakeFingerprint(", prepare_start)
+        prepare = pipeline[prepare_start:prepare_end]
+        self.assertNotIn(".Instantiate()", prepare)
 
     def test_failed_import_collision_shape_frees_both_unparented_nodes(self):
         post_import = (ROOT / "godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text(encoding="utf-8")
