@@ -16,6 +16,8 @@ public partial class OriginalActorVisual : Node3D
     public static int TeardownBoneAttachmentsObserved { get; private set; }
     public static int TeardownBoneAttachmentsUnbound { get; private set; }
     public static int TeardownBoneAttachmentsStillValidAfterFree { get; private set; }
+    public static int TeardownImportedNodesFreed { get; private set; }
+    public static int TeardownImportedNodesStillValidAfterFree { get; private set; }
 
     public static void ResetTeardownDiagnostics()
     {
@@ -26,6 +28,8 @@ public partial class OriginalActorVisual : Node3D
         TeardownBoneAttachmentsObserved = 0;
         TeardownBoneAttachmentsUnbound = 0;
         TeardownBoneAttachmentsStillValidAfterFree = 0;
+        TeardownImportedNodesFreed = 0;
+        TeardownImportedNodesStillValidAfterFree = 0;
     }
 
     private readonly Dictionary<string, StringName> _clips =
@@ -332,11 +336,12 @@ public partial class OriginalActorVisual : Node3D
                 TeardownAnimationPlayersStillValidAfterFree++;
         }
 
-        // Measure whether Godot invalidates the imported subtree synchronously.
-        // The counters are test diagnostics only; they help separate leaked native
-        // nodes from ResourceLoader-cached resources during headless shutdown.
-        if (importedRoot is not null &&
-            GodotObject.IsInstanceValid(importedRoot))
+        // Explicitly destroy the imported hierarchy from leaves to root. The
+        // FBX importer can create scene-owned rig, mesh and skeleton nodes that
+        // retain independent owner references. Removing each node from its parent
+        // before Free makes every lifetime boundary synchronous and measurable,
+        // instead of relying on a bulk root destructor to release the entire rig.
+        if (importedRoot is not null && GodotObject.IsInstanceValid(importedRoot))
         {
             if (importedRoot.IsQueuedForDeletion())
             {
@@ -344,14 +349,34 @@ public partial class OriginalActorVisual : Node3D
             }
             else
             {
-                TeardownRootFreeAttempts++;
-                Node? parent = importedRoot.GetParent();
-                if (parent is not null)
-                    parent.RemoveChild(importedRoot);
-                importedRoot.Free();
+                Node[] importedNodes = FindDescendants<Node>(importedRoot)
+                    .Reverse()
+                    .ToArray();
+                foreach (Node node in importedNodes)
+                {
+                    if (!GodotObject.IsInstanceValid(node))
+                        continue;
 
-                if (GodotObject.IsInstanceValid(importedRoot))
-                    TeardownRootsStillValidAfterFree++;
+                    bool isRoot = node.GetInstanceId() == importedRoot.GetInstanceId();
+                    if (isRoot)
+                        TeardownRootFreeAttempts++;
+
+                    Node? parent = node.GetParent();
+                    if (parent is not null)
+                        parent.RemoveChild(node);
+                    node.Free();
+
+                    if (GodotObject.IsInstanceValid(node))
+                    {
+                        TeardownImportedNodesStillValidAfterFree++;
+                        if (isRoot)
+                            TeardownRootsStillValidAfterFree++;
+                    }
+                    else
+                    {
+                        TeardownImportedNodesFreed++;
+                    }
+                }
             }
         }
 
