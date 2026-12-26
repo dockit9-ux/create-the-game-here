@@ -228,7 +228,15 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
-        Node? instance = packed.Instantiate();
+        Node? instance = null;
+        try
+        {
+            instance = packed.Instantiate();
+        }
+        finally
+        {
+            packed.Dispose();
+        }
         if (instance is not Node3D artRoot)
         {
             instance?.QueueFree();
@@ -559,7 +567,15 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return false;
         }
 
-        Node? instance = packed.Instantiate();
+        Node? instance = null;
+        try
+        {
+            instance = packed.Instantiate();
+        }
+        finally
+        {
+            packed.Dispose();
+        }
         if (instance is not Node3D hall)
         {
             instance?.QueueFree();
@@ -646,7 +662,15 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
                 return false;
             }
 
-            Node? instance = packed.Instantiate();
+            Node? instance = null;
+        try
+        {
+            instance = packed.Instantiate();
+        }
+        finally
+        {
+            packed.Dispose();
+        }
             if (instance is not Node3D interior)
             {
                 instance?.QueueFree();
