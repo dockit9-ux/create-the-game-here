@@ -71,7 +71,6 @@ def evaluate_document(document: Any) -> list[str]:
         )
     else:
         mapped_gates: list[str] = []
-        actual_ids: list[str] = []
         for index, (record, (expected_id, expected_gates)) in enumerate(
             zip(priorities, REQUIRED_PRIORITY_GROUPS), start=1
         ):
@@ -79,7 +78,6 @@ def evaluate_document(document: Any) -> list[str]:
                 blockers.append(f"production priority {index}: record must be an object")
                 continue
             actual_id = record.get("id")
-            actual_ids.append(actual_id if isinstance(actual_id, str) else "")
             if actual_id != expected_id:
                 blockers.append(
                     f"production priority {index}: expected {expected_id!r} in the owner's exact order"
