@@ -4587,7 +4587,10 @@ public partial class TestRunner : Node
                 continue;
             }
 
-            SceneState sceneState = GetSceneStateAndRelease(packed);
+            // Inspect and instantiate from the same live wrapper. The
+            // SceneState is independent, but releasing PackedScene before the
+            // subsequent Instantiate would dispose the wrapper too early.
+            SceneState sceneState = packed.GetState();
             int staticBodies = 0;
             int collisionShapes = 0;
             for (int index = 0; index < sceneState.GetNodeCount(); index++)
