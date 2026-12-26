@@ -938,7 +938,15 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         }
 
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
-        Node3D? model = packed?.Instantiate<Node3D>();
+        Node3D? model = null;
+        try
+        {
+            model = packed?.Instantiate<Node3D>();
+        }
+        finally
+        {
+            packed?.Dispose();
+        }
         if (model is null)
         {
             GD.PushWarning($"[EOTR][FORM] Original hero form scene failed to instantiate; current visual is preserved: {resourcePath}");
