@@ -18,9 +18,9 @@ class CampaignProgressionTests(unittest.TestCase):
         ):
             self.assertIn(chapter, campaign)
         for identifier in (
-            '"quest.first_echoes"', '"quest.ember.ashen_forge"',
-            '"quest.frost.blueglass_cavern"', '"quest.mire.drowned_chapel"',
-            '"quest.citadel.void_vault"',
+            '"quest.verdant.roots_that_remember"', '"quest.ember.ashen_pottery"',
+            '"quest.frost.windward_records"', '"quest.mire.last_lantern"',
+            '"quest.citadel.names_in_ash"',
         ):
             self.assertIn(identifier, campaign)
             self.assertIn(identifier, catalog)
@@ -38,6 +38,35 @@ class CampaignProgressionTests(unittest.TestCase):
         ):
             self.assertIn(identifier, campaign)
             self.assertIn(identifier, catalog)
+
+    def test_finale_progression_uses_the_same_playable_main_quests_and_decisions(self):
+        campaign = read("godot/Scripts/Core/CampaignProgressionCatalog.cs")
+        journal = read("godot/Scripts/Systems/CampaignChapterJournal.cs")
+        choices = read("godot/Scripts/Core/NarrativeChoiceCatalog.cs")
+
+        quest_choice_pairs = (
+            ("quest.verdant.roots_that_remember", "choice.verdant.root_memory"),
+            ("quest.ember.ashen_pottery", "choice.ember.kiln_future"),
+            ("quest.frost.windward_records", "choice.frost.watcher_record"),
+            ("quest.mire.last_lantern", "choice.mire.last_lantern"),
+            ("quest.citadel.names_in_ash", "choice.citadel.erased_names"),
+        )
+        for quest_id, choice_id in quest_choice_pairs:
+            self.assertIn(f'"{quest_id}"', campaign)
+            self.assertIn(f'"{quest_id}"', journal)
+            self.assertIn(f'"{quest_id}"', choices)
+            self.assertIn(f'"{choice_id}"', journal)
+            self.assertIn(f'"{choice_id}"', choices)
+
+        self.assertIn("CampaignChapterJournal.Chapters", campaign)
+        self.assertIn("journalChapter.MainQuestId != chapter.QuestId", campaign)
+        self.assertIn("choice => choice.UnlockQuestId == chapter.QuestId", campaign)
+        for side_quest_id in (
+            '"quest.first_echoes"', '"quest.ember.ashen_forge"',
+            '"quest.frost.blueglass_cavern"', '"quest.mire.drowned_chapel"',
+            '"quest.citadel.void_vault"',
+        ):
+            self.assertNotIn(side_quest_id, campaign)
 
     def test_campaign_progress_derives_from_existing_saved_quest_and_boss_state(self):
         campaign = read("godot/Scripts/Core/CampaignProgressionCatalog.cs")
