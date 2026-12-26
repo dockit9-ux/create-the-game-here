@@ -2,6 +2,15 @@
 
 Updated: 2026-12-26. Active production branch: `feature/aaa-interiors-five-region-production`. PR #8 integration is merged into this isolated production branch and is not merged into stable `main`.
 
+## Latest no-export production validation — 2026-12-26
+
+- [Godot Source Validation run #51956499361](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51956499361) completed successfully on commit `06dd57eec9e1e5496c09d159491f7da90c313908` in the active production branch.
+- The completed workflow passed the Unity/Godot source-inventory audit, repository and release-manifest regression tests, Godot 4.8 Mono / .NET 10 C# solution build, additive regional FBX checks, full Godot resource import, LightmapGI UV2 sidecar configuration and reimport, per-mesh import diagnostics, and the Godot C# gameplay/save smoke suite.
+- The paired [Repository Quality Gate run #51956499351](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51956499351) also completed successfully.
+- This is a source/import/headless-test checkpoint only. It does **not** approve the hero or enemy/boss art, record final visual quality, prove all Unity behaviors equivalent, complete the branching campaign, confirm real LightmapGIData bakes, or establish physical Android performance. No APK was exported.
+- The release manifest remains `release_ready: false`; the only accepted release gate remains `original_blender_and_asset_integrity`. All other release gates stay closed until their required evidence is produced.
+
+
 ## Latest verified integration — seven production gaps connected and headless-tested (2026-12-26)
 
 - Integration PR [#8](https://github.com/dockit9-ux/create-the-game-here/pull/8) was merged into `feature/aaa-interiors-five-region-production` at merge commit `0cf8a786e829e6e3078023ae385bece9cd20dbbc` on 2026-12-26. This is **not** a merge to stable `main`.
