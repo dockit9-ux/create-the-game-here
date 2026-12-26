@@ -19,6 +19,7 @@ REQUIRED_GATES = (
     "unity_editor_tool_parity",
     "unity_test_source_parity",
     "original_blender_and_asset_integrity",
+    "lightmap_gi_bake_and_visual_acceptance",
     "complete_hero_and_character_art",
     "five_complete_regions_and_world_streaming",
     "animation_and_cinematics",
