@@ -2890,28 +2890,36 @@ public partial class TestRunner : Node
         tree.Paused = false;
         GD.Print("[EOTR][TEST_CLEANUP] shutdown callback started.");
         Node[] fixtures = GetChildren().ToArray();
+        GD.Print($"[EOTR][TEST_CLEANUP] fixture snapshot={fixtures.Length}.");
         foreach (Node fixture in fixtures)
         {
             if (!GodotObject.IsInstanceValid(fixture))
                 continue;
             QueueFreeTestFixture(fixture);
         }
+        GD.Print("[EOTR][TEST_CLEANUP] direct fixtures queued.");
 
         // A few tests create runtime activities under the current scene instead of
         // a direct TestRunner child. Walk the complete root once more before process
         // shutdown so no imported FBX rig is left with live animation node paths.
         int actorVisualsReleasedAtShutdown =
             PrepareActorVisualsForFixtureTeardown(tree.Root);
+        GD.Print($"[EOTR][TEST_CLEANUP] scene-root actor scan released={actorVisualsReleasedAtShutdown}.");
 
         // Let deferred node deletion, physics teardown and renderer resource
         // release finish on Godot's own frame loop. Do not force managed GC here:
         // collecting GodotObject wrappers while native scene shutdown is in flight
         // can run finalizers against signals already disconnected by native teardown.
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        GD.Print("[EOTR][TEST_CLEANUP] process frame 1 drained.");
         await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
+        GD.Print("[EOTR][TEST_CLEANUP] physics frame 1 drained.");
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        GD.Print("[EOTR][TEST_CLEANUP] process frame 2 drained.");
         await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
+        GD.Print("[EOTR][TEST_CLEANUP] physics frame 2 drained.");
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        GD.Print("[EOTR][TEST_CLEANUP] process frame 3 drained.");
 
         // Only verify object destruction after queued SceneTree deletion and
         // renderer/physics frames have completed; QueueFree itself is not proof.
