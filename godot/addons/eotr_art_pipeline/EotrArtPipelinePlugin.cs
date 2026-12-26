@@ -616,11 +616,14 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     throw new IOException(
                         $"Godot baked {regionId} but could not save its scene: {saveError}.");
 
+                string bakedFingerprint = ComputeLightmapBakeFingerprint(root as Node3D ??
+                    throw new InvalidOperationException($"Baked scene root '{scenePath}' is not Node3D."));
+                WriteLightmapFingerprintSidecar(scenePath, bakedFingerprint);
                 long bytes = GodotFileAccess.GetFileAsBytes(lightmapDataPath).Length;
                 GD.Print(
                     $"[EOTR][LIGHTMAP_BAKE] region={regionId}; status=baked-preserved; " +
                     $"users={bakedData.GetUserCount()}; atlases={bakedData.LightmapTextures.Count}; " +
-                    $"data={lightmapDataPath}; data_bytes={bytes}.");
+                    $"fingerprint={bakedFingerprint}; data={lightmapDataPath}; data_bytes={bytes}.");
             }
 
             // Verify persisted scene data rather than trusting only the in-memory
@@ -640,16 +643,22 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 LightmapGIData? data = lightmap?.LightData;
                 string expectedPath = scenePath[..scenePath.LastIndexOf(".tscn", StringComparison.Ordinal)] +
                     "_LightmapGI.lmbake";
+                string expectedFingerprint = ComputeLightmapBakeFingerprint(root as Node3D ??
+                    throw new InvalidOperationException($"Verified scene root '{scenePath}' is not Node3D."));
+                bool fingerprintPersisted = TryReadLightmapFingerprintSidecar(
+                    scenePath, out string savedFingerprint) && savedFingerprint == expectedFingerprint;
                 if (data is null || data.GetUserCount() <= 0 ||
                     data.LightmapTextures.Count <= 0 ||
-                    !GodotFileAccess.FileExists(expectedPath))
+                    !GodotFileAccess.FileExists(expectedPath) || !fingerprintPersisted)
                     throw new InvalidDataException(
-                        $"Saved {regionId} scene did not reload a complete LightmapGIData resource.");
+                        $"Saved {regionId} scene did not reload complete baked data and matching fingerprint. " +
+                        $"users={data?.GetUserCount() ?? 0}; atlases={data?.LightmapTextures.Count ?? 0}; " +
+                        $"fingerprint={fingerprintPersisted}.");
 
                 GD.Print(
                     $"[EOTR][LIGHTMAP_BAKE_VERIFY] region={regionId}; status=baked-preserved; " +
                     $"users={data.GetUserCount()}; atlases={data.LightmapTextures.Count}; " +
-                    $"path={expectedPath}.");
+                    $"fingerprint={savedFingerprint}; path={expectedPath}.");
             }
 
             editor.SaveAllScenes();
@@ -1186,6 +1195,29 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         return lightmap;
     }
 
+    private static string GetLightmapDataPath(string scenePath) =>
+        scenePath[..scenePath.LastIndexOf(".tscn", StringComparison.Ordinal)] + "_LightmapGI.lmbake";
+
+    private static string GetLightmapFingerprintSidecarPath(string scenePath) =>
+        scenePath + ".lightmap.sha256";
+
+    private static void WriteLightmapFingerprintSidecar(string scenePath, string fingerprint)
+    {
+        string sidecarPath = ProjectSettings.GlobalizePath(GetLightmapFingerprintSidecarPath(scenePath));
+        System.IO.File.WriteAllText(sidecarPath, fingerprint + Environment.NewLine, Encoding.UTF8);
+    }
+
+    private static bool TryReadLightmapFingerprintSidecar(string scenePath, out string fingerprint)
+    {
+        fingerprint = "";
+        string sidecarPath = ProjectSettings.GlobalizePath(GetLightmapFingerprintSidecarPath(scenePath));
+        if (!System.IO.File.Exists(sidecarPath))
+            return false;
+
+        fingerprint = System.IO.File.ReadAllText(sidecarPath, Encoding.UTF8).Trim();
+        return !string.IsNullOrWhiteSpace(fingerprint);
+    }
+
     private static void PrepareLightmapBakeStatus(Node3D root, string scenePath)
     {
         LightmapGI? current = root.GetNodeOrNull<LightmapGI>("SettlementLightmapGI");
@@ -1196,57 +1228,42 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         current.SetMeta("eotr_lightmap_fingerprint", fingerprint);
         current.SetMeta("eotr_lightmap_status", "uv2-ready-not-baked");
 
-        if (!ResourceLoader.Exists(scenePath, "PackedScene"))
-        {
-            GD.Print($"[EOTR][LIGHTMAP] scene={scenePath}; status=uv2-ready-not-baked; no_previous_scene=true.");
-            return;
-        }
+        // Do not instantiate the previous PackedScene just to inspect its
+        // LightmapGI node. Instantiating a scene containing Window/Dialog nodes
+        // can invoke Window.popup_exclusive() on already-parented windows while
+        // the editor is still restoring its layout. Read the successful-bake
+        // fingerprint from a sidecar and load the .lmbake resource directly.
+        // This avoids creating a second copy of the entire scene tree.
+        string lightmapDataPath = GetLightmapDataPath(scenePath);
+        bool sidecarMatches = TryReadLightmapFingerprintSidecar(
+            scenePath, out string previousFingerprint) && previousFingerprint == fingerprint;
+        LightmapGIData? previousData = null;
+        if (sidecarMatches && GodotFileAccess.FileExists(lightmapDataPath))
+            previousData = ResourceLoader.Load<LightmapGIData>(lightmapDataPath);
 
-        PackedScene? previousPacked = ResourceLoader.Load<PackedScene>(scenePath);
-        Node3D? previousRoot = previousPacked?.Instantiate() as Node3D;
-        previousPacked?.Dispose();
-        if (previousRoot is null)
+        bool hasReusableBake = previousData is not null &&
+            previousData.GetUserCount() > 0 &&
+            previousData.LightmapTextures.Count > 0 &&
+            string.Equals(previousData.ResourcePath, lightmapDataPath, StringComparison.Ordinal);
+        if (hasReusableBake)
         {
-            GD.PushWarning($"[EOTR][LIGHTMAP] Could not inspect previous scene bake for {scenePath}; a fresh bake is required.");
-            return;
+            current.LightData = previousData;
+            current.SetMeta("eotr_lightmap_status", "baked-preserved");
+            GD.Print(
+                $"[EOTR][LIGHTMAP] scene={scenePath}; status=baked-preserved; " +
+                $"users={previousData!.GetUserCount()}; fingerprint={fingerprint}.");
         }
-
-        try
+        else
         {
-            LightmapGI? previousLightmap = previousRoot.GetNodeOrNull<LightmapGI>("SettlementLightmapGI");
-            LightmapGIData? previousData = previousLightmap?.LightData;
-            bool hasReusableBake = previousLightmap is not null &&
-                previousLightmap.HasMeta("eotr_lightmap_fingerprint") &&
-                previousLightmap.GetMeta("eotr_lightmap_fingerprint").AsString() == fingerprint &&
-                previousData is not null && previousData.GetUserCount() > 0 &&
-                previousData.LightmapTextures.Count > 0 &&
-                !string.IsNullOrWhiteSpace(previousData.ResourcePath) &&
-                GodotFileAccess.FileExists(previousData.ResourcePath);
-
-            if (hasReusableBake)
-            {
-                current.LightData = previousData;
-                current.SetMeta("eotr_lightmap_status", "baked-preserved");
-                GD.Print(
-                    $"[EOTR][LIGHTMAP] scene={scenePath}; status=baked-preserved; " +
-                    $"users={previousData!.GetUserCount()}; fingerprint={fingerprint}.");
-            }
-            else
-            {
-                string status = previousData is not null && previousData.GetUserCount() > 0
-                    ? "bake-invalidated"
-                    : "uv2-ready-not-baked";
-                current.LightData = null;
-                current.SetMeta("eotr_lightmap_status", status);
-                GD.Print(
-                    $"[EOTR][LIGHTMAP] scene={scenePath}; status={status}; " +
-                    $"previous_users={previousData?.GetUserCount() ?? 0}; " +
-                    $"fingerprint={fingerprint}.");
-            }
-        }
-        finally
-        {
-            previousRoot.Free();
+            string status = previousData is not null && previousData.GetUserCount() > 0
+                ? "bake-invalidated"
+                : "uv2-ready-not-baked";
+            current.LightData = null;
+            current.SetMeta("eotr_lightmap_status", status);
+            GD.Print(
+                $"[EOTR][LIGHTMAP] scene={scenePath}; status={status}; " +
+                $"previous_users={previousData?.GetUserCount() ?? 0}; " +
+                $"sidecar_matches={sidecarMatches}; fingerprint={fingerprint}.");
         }
     }
 
