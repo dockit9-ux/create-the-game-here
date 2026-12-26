@@ -198,12 +198,14 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("HasPackedSceneAsset", test_methods)
         self.assertIn("InstantiateAndRelease(packed)", test_methods)
         self.assertIn("GetSceneStateAndRelease(packed)", test_methods)
+        self.assertIn("GetSceneStateAndInstantiateAndRelease(packed)", test_methods)
         self.assertNotIn("packed.Instantiate()", test_methods)
         self.assertNotIn("packed.Instantiate<", test_methods)
-        self.assertEqual(test_methods.count("packed.GetState()"), 1)
-        self.assertIn("SceneState sceneState = packed.GetState()", test_methods)
-        self.assertLess(test_methods.index("SceneState sceneState = packed.GetState()"),
-            test_methods.index("Node root = InstantiateAndRelease(packed)"))
+        self.assertNotIn("packed.GetState()", test_methods)
+        self.assertIn("state = packed.GetState()", helpers)
+        self.assertIn("Node instance = packed.Instantiate()", helpers)
+        self.assertIn("return (state, instance)", helpers)
+        self.assertIn("packed.Dispose()", helpers)
 
     def test_enemy_boss_and_merchant_hosts_release_owned_original_visuals_on_exit(self):
         enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
