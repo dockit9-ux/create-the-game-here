@@ -44,6 +44,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private bool _dialogueTyping;
     private bool _ambientWalking;
     private bool _ambientWorking;
+    private string _ambientRoutineClip = "Idle";
     private SubViewport? _portraitViewport;
     private OriginalActorVisual? _portraitVisual;
 
@@ -141,6 +142,34 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _actorVisual?.SetAlwaysProcess(false);
     }
 
+    /// <summary>Routes authored per-role daily clips without overriding active dialogue.</summary>
+    public void SetAmbientRoutineAnimation(string requestedClip)
+    {
+        if (IsDialogueActive || _actorVisual is null ||
+            !GodotObject.IsInstanceValid(_actorVisual) || !_actorVisual.IsLoaded)
+            return;
+
+        string clip = requestedClip switch
+        {
+            "Walk" or "Work" or "Interact" or "Talk" or "Idle" => requestedClip,
+            _ => "Idle"
+        };
+        if (!_actorVisual.HasClip(clip))
+            clip = "Idle";
+        if (!_actorVisual.HasClip(clip))
+            return;
+
+        _ambientWalking = string.Equals(clip, "Walk", StringComparison.Ordinal);
+        _ambientWorking = string.Equals(clip, "Work", StringComparison.Ordinal);
+        if (string.Equals(_ambientRoutineClip, clip, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(_actorVisual.CurrentClip, clip, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _ambientRoutineClip = clip;
+        _actorVisual.SetTalking(string.Equals(clip, "Talk", StringComparison.Ordinal));
+        _actorVisual.Play(clip, restart: false);
+    }
+
     public void SetAmbientMovementAnimation(bool walking)
     {
         if (IsDialogueActive || _actorVisual is null ||
@@ -155,6 +184,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _ambientWalking = walking;
         _ambientWorking = false;
         string clip = walking ? "Walk" : "Idle";
+        _ambientRoutineClip = clip;
+        _actorVisual.SetTalking(false);
         if (_actorVisual.HasClip(clip))
             _actorVisual.Play(clip, restart: false);
     }
@@ -174,6 +205,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _ambientWalking = false;
         _ambientWorking = useWorkClip;
         string clip = useWorkClip ? "Work" : "Idle";
+        _ambientRoutineClip = clip;
+        _actorVisual.SetTalking(false);
         if (_actorVisual.HasClip(clip))
             _actorVisual.Play(clip, restart: false);
     }

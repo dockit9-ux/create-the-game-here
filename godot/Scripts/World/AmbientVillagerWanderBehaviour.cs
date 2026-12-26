@@ -34,6 +34,7 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
 
     private Node3D? _mover;
     private NpcDialogueController? _npc;
+    private NpcRoutineProfile? _routineProfile;
     private int _waypointIndex;
     private double _pauseRemaining;
     private bool _routeReady;
@@ -91,6 +92,8 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
     {
         _mover = GetParent() as Node3D ?? this;
         _npc = GetParent() as NpcDialogueController;
+        if (_npc is not null)
+            NpcRoutineCatalog.TryGet(_npc.NpcId, out _routineProfile);
         _routeReady = HasRoute;
         _waypointIndex = 0;
         _pauseRemaining = Math.Max(0, PauseAtWaypointSeconds);
@@ -186,30 +189,61 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
         StopRoutineActivity();
     }
 
+    private NpcRoutinePeriod CurrentRoutinePeriod => CurrentPhase switch
+    {
+        AmbientRoutinePhase.Morning => NpcRoutinePeriod.Dawn,
+        AmbientRoutinePhase.Work => NpcRoutinePeriod.Day,
+        AmbientRoutinePhase.Evening => NpcRoutinePeriod.Evening,
+        AmbientRoutinePhase.Night => NpcRoutinePeriod.Night,
+        _ => NpcRoutinePeriod.Day
+    };
+
+    private void SetStationaryPeriodAnimation()
+    {
+        if (_npc is null)
+            return;
+
+        string clip = _routineProfile is not null
+            ? NpcRoutineCatalog.GetAmbientAnimation(_routineProfile, CurrentRoutinePeriod)
+            : "Idle";
+        _npc.SetAmbientRoutineAnimation(clip);
+    }
+
     private void SetMoving(bool moving)
     {
         if (moving && _isWorking)
             SetWorking(false);
         if (_isMoving == moving)
+        {
+            if (!moving && !_isWorking)
+                SetStationaryPeriodAnimation();
             return;
+        }
 
         _isMoving = moving;
-        _npc?.SetAmbientMovementAnimation(moving);
+        if (moving)
+            _npc?.SetAmbientRoutineAnimation("Walk");
+        else if (!_isWorking)
+            SetStationaryPeriodAnimation();
     }
 
     private void SetWorking(bool working)
     {
         if (working && _isMoving)
-        {
             _isMoving = false;
-            _npc?.SetAmbientMovementAnimation(false);
-        }
 
         if (_isWorking == working)
+        {
+            if (!working)
+                SetStationaryPeriodAnimation();
             return;
+        }
 
         _isWorking = working;
-        _npc?.SetAmbientWorkAnimation(working);
+        if (working)
+            _npc?.SetAmbientRoutineAnimation("Work");
+        else
+            SetStationaryPeriodAnimation();
     }
 
     private void StopRoutineActivity()

@@ -72,6 +72,7 @@ public partial class AmbientMerchantRoutineBehaviour : Node3D
             return;
         }
 
+        _merchant.SetNavigationRoutineManaged(true);
         _homePosition = _merchant.GlobalPosition;
         _navigationAgent = new NavigationAgent3D
         {
@@ -109,6 +110,8 @@ public partial class AmbientMerchantRoutineBehaviour : Node3D
 
     public override void _ExitTree()
     {
+        if (_merchant is not null && GodotObject.IsInstanceValid(_merchant))
+            _merchant.SetNavigationRoutineManaged(false);
         _awaitingAvoidanceVelocity = false;
         if (_navigationAgent is not null && GodotObject.IsInstanceValid(_navigationAgent))
         {
