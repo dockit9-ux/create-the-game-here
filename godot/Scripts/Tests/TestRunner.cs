@@ -4606,9 +4606,10 @@ public partial class TestRunner : Node
                 continue;
             }
 
-            // Inspect and instantiate while the same PackedScene wrapper is
-            // alive, then release that wrapper once both operations have finished.
-            SceneState sceneState = packed.GetState();
+            // Read the serialized collider layout and instantiate from one live
+            // wrapper; the helper releases that wrapper only after both succeed.
+            (SceneState sceneState, Node root) =
+                GetSceneStateAndInstantiateAndRelease(packed);
             int staticBodies = 0;
             int collisionShapes = 0;
             for (int index = 0; index < sceneState.GetNodeCount(); index++)
@@ -4618,16 +4619,6 @@ public partial class TestRunner : Node
                     staticBodies++;
                 else if (nodeType == nameof(CollisionShape3D))
                     collisionShapes++;
-            }
-
-            Node root;
-            try
-            {
-                root = packed.Instantiate();
-            }
-            finally
-            {
-                packed.Dispose();
             }
             try
             {
@@ -5391,6 +5382,27 @@ public partial class TestRunner : Node
         try
         {
             return packed.Instantiate<T>();
+        }
+        finally
+        {
+            packed.Dispose();
+        }
+    }
+
+    private static (SceneState State, Node Instance) GetSceneStateAndInstantiateAndRelease(
+        PackedScene packed)
+    {
+        SceneState? state = null;
+        try
+        {
+            state = packed.GetState();
+            Node instance = packed.Instantiate();
+            return (state, instance);
+        }
+        catch
+        {
+            state?.Dispose();
+            throw;
         }
         finally
         {
