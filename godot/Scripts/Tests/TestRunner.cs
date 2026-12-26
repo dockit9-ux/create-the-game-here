@@ -4707,7 +4707,7 @@ public partial class TestRunner : Node
                 ProgressionService.Instance.Restore(progressionBefore);
                 InventoryService.Instance.Restore(inventoryBefore);
 
-                foreach (string route in ["restoration", "balance", "containment"])
+                foreach (string route in new[] { "restoration", "balance", "containment" })
                     WorldService.Instance.SetPersistentFlag("campaign.route." + route, false);
                 WorldService.Instance.SetPersistentFlag("campaign.ending.unlocked", false);
                 WorldService.Instance.SetPersistentFlag("campaign.ending.presented", false);
