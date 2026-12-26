@@ -62,6 +62,13 @@ class ReleaseGateTests(unittest.TestCase):
         blockers = evaluate_document(document)
         self.assertTrue(any("gate mapping" in item or "coverage mismatch" in item for item in blockers))
 
+    def test_actual_five_region_lightmap_bake_is_an_independent_release_gate(self):
+        document = valid_manifest()
+        document["gates"]["five_region_lightmap_bakes_and_reflections"]["passed"] = False
+        document["gates"]["five_region_lightmap_bakes_and_reflections"]["evidence"] = []
+        blockers = evaluate_document(document)
+        self.assertTrue(any("five_region_lightmap_bakes_and_reflections" in item for item in blockers))
+
     def test_campaign_story_and_final_boss_are_an_independent_release_gate(self):
         document = valid_manifest()
         document["gates"]["complete_branching_campaign_and_final_boss"]["passed"] = False
