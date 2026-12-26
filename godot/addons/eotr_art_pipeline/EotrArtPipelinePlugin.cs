@@ -447,27 +447,36 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             return false;
 
         Node instance = source.Instantiate();
+        Node3D? root = null;
         try
         {
             if (!ValidateHeroInstance(instance, form, signatureClip))
+            {
+                instance.Free();
                 return false;
+            }
 
-            Node3D root = new() { Name = "EOTR_Hero_" + form };
+            root = new Node3D { Name = "EOTR_Hero_" + form };
             root.AddChild(instance);
             instance.Name = "Visual_" + form;
             SetOwnerRecursively(root, root);
 
             string destination = GeneratedCharactersFolder + "EOTR_Hero_" + form + ".tscn";
-            bool saved = SaveDerivedScene(root, destination);
-            root.Free();
-            return saved;
+            return SaveDerivedScene(root, destination);
         }
         catch (Exception exception)
         {
             GD.PushError($"EOTR could not build derived hero scene '{form}': {exception}");
-            if (GodotObject.IsInstanceValid(instance))
+            if (root is not null && GodotObject.IsInstanceValid(root))
+                root.Free();
+            else if (GodotObject.IsInstanceValid(instance))
                 instance.Free();
             return false;
+        }
+        finally
+        {
+            if (root is not null && GodotObject.IsInstanceValid(root))
+                root.Free();
         }
     }
 
