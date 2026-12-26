@@ -151,13 +151,13 @@ public static class RegionPopulationComposer
             };
             npc.AddChild(routine);
             routine.Configure(
-                WorldRoute(routineProfile.DawnOffsets),
+                WorldRoute(routineProfile.DayOffsets),
                 speed: routineProfile.MoveSpeed,
                 rotationSpeed: routineProfile.TurnSpeedDegrees,
                 pauseSeconds: routineProfile.PauseAtWaypointSeconds,
                 nightRoute: WorldRoute(routineProfile.NightOffsets),
-                workRoute: WorldRoute(routineProfile.DayOffsets),
-                eveningRoute: WorldRoute(routineProfile.EveningOffsets));
+                eveningRoute: WorldRoute(routineProfile.EveningOffsets),
+                dawnRoute: WorldRoute(routineProfile.DawnOffsets));
             npcCount++;
         }
 
