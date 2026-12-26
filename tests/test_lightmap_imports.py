@@ -144,6 +144,14 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("streamed_lod0_chunks=64", pipeline)
         self.assertIn("all=baked-preserved; no_placeholder_data=true", pipeline)
 
+    def test_art_source_packedscenes_are_released_after_each_instantiate(self):
+        pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
+        self.assertEqual(pipeline.count("source.Dispose();"), 5)
+        self.assertEqual(pipeline.count("collisionSource.Dispose();"), 2)
+        self.assertIn("previousPacked?.Dispose()", pipeline)
+        self.assertIn("packed.Dispose()", pipeline)
+        self.assertIn("PackedScene? packed = ResourceLoader.Load<PackedScene>(path)", pipeline)
+
     def test_derived_scene_packing_disposes_temporary_packedscene_wrapper(self):
         pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
         start = pipeline.index("private static bool SaveDerivedScene(Node3D root, string path)")
