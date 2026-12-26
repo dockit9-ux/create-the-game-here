@@ -150,7 +150,7 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertEqual(pipeline.count("collisionSource.Dispose();"), 2)
         self.assertIn("previousPacked?.Dispose()", pipeline)
         self.assertIn("packed.Dispose()", pipeline)
-        self.assertIn("PackedScene? packed = ResourceLoader.Load<PackedScene>(path)", pipeline)
+        self.assertIn("PackedScene? previousPacked = ResourceLoader.Load<PackedScene>(scenePath)", pipeline)
 
     def test_derived_scene_packing_disposes_temporary_packedscene_wrapper(self):
         pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
