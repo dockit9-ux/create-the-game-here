@@ -4622,6 +4622,7 @@ public partial class TestRunner : Node
             finally
             {
                 FreeTestFixture(root);
+                sceneState.Dispose();
             }
         }
 
@@ -5230,9 +5231,16 @@ public partial class TestRunner : Node
         }
 
         SceneState state = GetSceneStateAndRelease(packed);
-        int nodeCount = state.GetNodeCount();
-        GD.Print($"[EOTR][DERIVED_HERO] {resourcePath}: packedNodes={nodeCount}");
-        return nodeCount >= 2;
+        try
+        {
+            int nodeCount = state.GetNodeCount();
+            GD.Print($"[EOTR][DERIVED_HERO] {resourcePath}: packedNodes={nodeCount}");
+            return nodeCount >= 2;
+        }
+        finally
+        {
+            state.Dispose();
+        }
     }
 
     private bool TestGeneratedRegionArt(
@@ -5249,55 +5257,59 @@ public partial class TestRunner : Node
         // expanded region. The resident region root must therefore contain only
         // HLOD1/HLOD2 plus the authored terrain collision, not the old monolithic LOD0.
         SceneState state = GetSceneStateAndRelease(packed);
-        int geometryCount = 0;
-        int staticBodyCount = 0;
-        int collisionShapeCount = 0;
-        bool lod0 = false;
-        bool lod1 = false;
-        bool lod2 = false;
-
-        for (int nodeIndex = 0; nodeIndex < state.GetNodeCount(); nodeIndex++)
+        try
         {
-            string nodeType = state.GetNodeType(nodeIndex).ToString();
-            string nodeName = state.GetNodeName(nodeIndex).ToString();
-            if (nodeType is "MeshInstance3D" or "GeometryInstance3D")
-                geometryCount++;
-            if (nodeType == "StaticBody3D")
-                staticBodyCount++;
-            if (nodeType == "CollisionShape3D")
-                collisionShapeCount++;
+            int staticBodyCount = 0;
+            int collisionShapeCount = 0;
+            bool lod0 = false;
+            bool lod1 = false;
+            bool lod2 = false;
 
-            if (nodeName == "LOD0_Original") lod0 = true;
-            if (nodeName == "LOD1_Original") lod1 = true;
-            if (nodeName == "LOD2_Original") lod2 = true;
-
-            int propertyCount = state.GetNodePropertyCount(nodeIndex);
-            for (int propertyIndex = 0; propertyIndex < propertyCount; propertyIndex++)
+            for (int nodeIndex = 0; nodeIndex < state.GetNodeCount(); nodeIndex++)
             {
-                string propertyName = state.GetNodePropertyName(nodeIndex, propertyIndex).ToString();
-                Variant value = state.GetNodePropertyValue(nodeIndex, propertyIndex);
-                if (propertyName == "visibility_range_begin")
+                string nodeType = state.GetNodeType(nodeIndex).ToString();
+                string nodeName = state.GetNodeName(nodeIndex).ToString();
+                if (nodeType is "MeshInstance3D" or "GeometryInstance3D")
+                    geometryCount++;
+                if (nodeType == "StaticBody3D")
+                    staticBodyCount++;
+                if (nodeType == "CollisionShape3D")
+                    collisionShapeCount++;
+
+                if (nodeName == "LOD0_Original") lod0 = true;
+                if (nodeName == "LOD1_Original") lod1 = true;
+                if (nodeName == "LOD2_Original") lod2 = true;
+
+                int propertyCount = state.GetNodePropertyCount(nodeIndex);
+                for (int propertyIndex = 0; propertyIndex < propertyCount; propertyIndex++)
                 {
-                    float begin = (float)value.AsDouble();
-                    if (Mathf.IsEqualApprox(begin, 0f)) lod0 = true;
-                    if (Mathf.IsEqualApprox(begin, 42f)) lod1 = true;
-                    if (Mathf.IsEqualApprox(begin, 90f)) lod2 = true;
+                    string propertyName = state.GetNodePropertyName(nodeIndex, propertyIndex).ToString();
+                    Variant value = state.GetNodePropertyValue(nodeIndex, propertyIndex);
+                    if (propertyName == "visibility_range_begin")
+                    {
+                        float begin = (float)value.AsDouble();
+                        if (Mathf.IsEqualApprox(begin, 0f)) lod0 = true;
+                        if (Mathf.IsEqualApprox(begin, 42f)) lod1 = true;
+                        if (Mathf.IsEqualApprox(begin, 90f)) lod2 = true;
+                    }
                 }
             }
+
+            bool hasSpatialLod0 = World.RegionSceneCatalog.HasSpatialChunks(regionId);
+            bool lod0Accepted = streamedLod0Expected
+                ? !lod0 && hasSpatialLod0
+                : lod0 && !hasSpatialLod0;
+            GD.Print($"[EOTR][DERIVED_REGION] {regionId}: nodes={state.GetNodeCount()}, " +
+                $"geometry={geometryCount}, staticBodies={staticBodyCount}, " +
+                $"collisionShapes={collisionShapeCount}, residentLod0={lod0}, " +
+                $"residentLod1={lod1}, residentLod2={lod2}, streamedLod0={hasSpatialLod0}");
+
+
         }
-
-        bool hasSpatialLod0 = World.RegionSceneCatalog.HasSpatialChunks(regionId);
-        bool lod0Accepted = streamedLod0Expected
-            ? !lod0 && hasSpatialLod0
-            : lod0 && !hasSpatialLod0;
-        GD.Print($"[EOTR][DERIVED_REGION] {regionId}: nodes={state.GetNodeCount()}, " +
-            $"geometry={geometryCount}, staticBodies={staticBodyCount}, " +
-            $"collisionShapes={collisionShapeCount}, residentLod0={lod0}, " +
-            $"residentLod1={lod1}, residentLod2={lod2}, streamedLod0={hasSpatialLod0}");
-
-        return geometryCount >= (streamedLod0Expected ? 3 : 4) &&
-            staticBodyCount > 0 && collisionShapeCount > 0 &&
-            lod0Accepted && lod1 && lod2;
+        finally
+        {
+            state.Dispose();
+        }
     }
 
     private static Node InstantiateAndRelease(PackedScene packed)
