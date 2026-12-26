@@ -69,14 +69,18 @@ public static class HeroVisualDetailLayer
     {
         string value = source.Replace("ImportedForm_", "", StringComparison.OrdinalIgnoreCase)
             .Replace("EOTR_Hero_", "", StringComparison.OrdinalIgnoreCase).ToLowerInvariant();
+        if (value.Contains("base", StringComparison.Ordinal)) return "base";
         if (value.Contains("wildheart", StringComparison.Ordinal)) return "wildheart_ascension";
         if (value.Contains("astral", StringComparison.Ordinal)) return "astral_ascendant";
         if (value.Contains("sovereign", StringComparison.Ordinal)) return "rift_sovereign";
-        return "rift_awakening";
+        if (value.Contains("awakening", StringComparison.Ordinal)) return "rift_awakening";
+        return "base";
     }
 
     private static Palette GetPalette(string form) => form switch
     {
+        "base" => new(
+            new Color(.64f, .69f, .76f), new Color(.075f, .11f, .16f), new Color(.16f, .34f, .49f)),
         "wildheart_ascension" => new(
             new Color(.83f, .58f, .22f), new Color(.12f, .24f, .075f), new Color(.36f, .92f, .25f)),
         "astral_ascendant" => new(
