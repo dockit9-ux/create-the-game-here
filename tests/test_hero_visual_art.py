@@ -64,6 +64,14 @@ class HeroVisualArtTests(unittest.TestCase):
         self.assertIn('Technique_BaseCounter', runner)
         self.assertIn('Check(GameCatalog.Forms.Count == 4, "four_transformations");', runner)
 
+    def test_post_import_policy_validates_the_base_signature_without_using_awakening_signature(self):
+        post_import = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        self.assertIn('"Base" => "Technique_BaseCounter"', post_import)
+        self.assertIn('"RiftAwakening" => "Technique_RiftBlast"', post_import)
+        self.assertIn('"WildheartAscension" => "Finisher_Wildheart"', post_import)
+        self.assertIn('"AstralAscendant" => "Technique_CelestialSpear"', post_import)
+        self.assertIn('"RiftSovereign" => "Ultimate_VoidImpact"', post_import)
+
     def test_art_pipeline_requires_and_builds_the_independent_base_hero_scene(self):
         pipeline = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
         workflow = read(".github/workflows/blender-godot-hero-animation.yml")
