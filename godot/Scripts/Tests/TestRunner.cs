@@ -5393,50 +5393,72 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestDelayedPoolReleaseDoesNotReturnReusedLease()
     {
+        const string poolKey = "tests/old-lease-safe";
         var template = new Node3D { Name = "DelayedPoolLeaseTest" };
         var packed = new PackedScene();
         Error packResult = packed.Pack(template);
         FreeTestFixture(template);
         if (packResult != Error.Ok)
+        {
+            packed.Dispose();
             return false;
+        }
 
         var parent = new Node3D { Name = "DelayedPoolLeaseParent" };
         AddChild(parent);
         RuntimeObjectPool pool = RuntimeObjectPool.Instance;
-        Node3D? first = pool.Rent<Node3D>("tests/old-lease-safe", packed, parent);
-        if (first is null)
+        Node? activeLease = null;
+        try
         {
-            QueueFreeTestFixture(parent);
-            return false;
-        }
+            Node3D? first = pool.Rent<Node3D>(poolKey, packed, parent);
+            if (first is null)
+                return false;
+            activeLease = first;
 
-        ulong originalId = first.GetInstanceId();
-        int originalLease = pool.GetLeaseId(first);
-        Task<bool> staleRelease = pool.ReturnAfterAsync(first, .08);
-        bool released = pool.Return(first);
-        Node3D? reused = pool.Rent<Node3D>("tests/old-lease-safe", packed, parent);
-        if (reused is null)
+            ulong originalId = first.GetInstanceId();
+            int originalLease = pool.GetLeaseId(first);
+            Task<bool> staleRelease = pool.ReturnAfterAsync(first, .08);
+            bool released = pool.Return(first);
+            if (!released)
+                return false;
+            activeLease = null;
+
+            Node3D? reused = pool.Rent<Node3D>(poolKey, packed, parent);
+            if (reused is null)
+                return false;
+            activeLease = reused;
+
+            int newLease = pool.GetLeaseId(reused);
+            bool sameInstanceAndNewLease =
+                reused.GetInstanceId() == originalId &&
+                newLease > 0 && newLease != originalLease;
+
+            bool staleReleaseResult = await staleRelease;
+            bool currentLeaseStillActive =
+                GodotObject.IsInstanceValid(reused) &&
+                pool.GetLeaseId(reused) == newLease &&
+                reused.GetParent() == parent &&
+                pool.ActiveCount > 0;
+
+            bool returned = pool.Return(reused);
+            if (returned)
+                activeLease = null;
+            return released && sameInstanceAndNewLease &&
+                !staleReleaseResult && currentLeaseStillActive && returned;
+        }
+        finally
         {
-            QueueFreeTestFixture(parent);
-            return false;
+            if (activeLease is not null && GodotObject.IsInstanceValid(activeLease))
+                pool.Return(activeLease);
+            bool forgotten = pool.ForgetPoolKey(poolKey);
+            if (!forgotten)
+                GD.PushWarning($"[EOTR][TEST_CLEANUP] Could not forget inactive pool key '{poolKey}'.");
+            if (GodotObject.IsInstanceValid(parent) && parent.IsInsideTree())
+                QueueFreeTestFixture(parent);
+            if (GodotObject.IsInstanceValid(packed))
+                packed.Dispose();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
-
-        int newLease = pool.GetLeaseId(reused);
-        bool sameInstanceAndNewLease =
-            reused.GetInstanceId() == originalId &&
-            newLease > 0 && newLease != originalLease;
-
-        bool staleReleaseResult = await staleRelease;
-        bool currentLeaseStillActive =
-            GodotObject.IsInstanceValid(reused) &&
-            pool.GetLeaseId(reused) == newLease &&
-            reused.GetParent() == parent &&
-            pool.ActiveCount > 0;
-
-        pool.Return(reused);
-        QueueFreeTestFixture(parent);
-        return released && sameInstanceAndNewLease &&
-            !staleReleaseResult && currentLeaseStillActive;
     }
 
     private bool TestUnityCombatHitWindowPort()
@@ -5941,34 +5963,59 @@ public partial class TestRunner : Node
 
     private bool TestPoolReuse()
     {
+        const string poolKey = "tests/pool-lease";
         var template = new Node3D { Name = "PoolLeaseTest" };
         var packed = new PackedScene();
         Error packResult = packed.Pack(template);
         FreeTestFixture(template);
-        if (packResult != Error.Ok) return false;
+        if (packResult != Error.Ok)
+        {
+            packed.Dispose();
+            return false;
+        }
 
         var parent = new Node3D { Name = "PoolTestParent" };
         AddChild(parent);
         RuntimeObjectPool pool = RuntimeObjectPool.Instance;
-        Node3D? first = pool.Rent<Node3D>("tests/pool-lease", packed, parent);
-        if (first is null)
+        Node? activeLease = null;
+        try
         {
-            QueueFreeTestFixture(parent);
-            return false;
+            Node3D? first = pool.Rent<Node3D>(poolKey, packed, parent);
+            if (first is null)
+                return false;
+            activeLease = first;
+
+            ulong firstId = first.GetInstanceId();
+            int firstLease = pool.GetLeaseId(first);
+            bool returned = pool.Return(first);
+            if (!returned)
+                return false;
+            activeLease = null;
+
+            Node3D? second = pool.Rent<Node3D>(poolKey, packed, parent);
+            if (second is null)
+                return false;
+            activeLease = second;
+            bool reused = second.GetInstanceId() == firstId &&
+                pool.GetLeaseId(second) > 0 &&
+                pool.GetLeaseId(second) != firstLease;
+            bool secondReturned = pool.Return(second);
+            if (secondReturned)
+                activeLease = null;
+            return returned && reused && secondReturned;
         }
-
-        ulong firstId = first.GetInstanceId();
-        int firstLease = pool.GetLeaseId(first);
-        bool returned = pool.Return(first);
-        Node3D? second = pool.Rent<Node3D>("tests/pool-lease", packed, parent);
-        bool reused = second is not null &&
-            second.GetInstanceId() == firstId &&
-            pool.GetLeaseId(second) > 0 &&
-            pool.GetLeaseId(second) != firstLease;
-
-        if (second is not null) pool.Return(second);
-        QueueFreeTestFixture(parent);
-        return returned && reused;
+        finally
+        {
+            if (activeLease is not null && GodotObject.IsInstanceValid(activeLease))
+                pool.Return(activeLease);
+            bool forgotten = pool.ForgetPoolKey(poolKey);
+            if (!forgotten)
+                GD.PushWarning($"[EOTR][TEST_CLEANUP] Could not forget pool key '{poolKey}'.");
+            if (GodotObject.IsInstanceValid(parent) && parent.IsInsideTree())
+                QueueFreeTestFixture(parent);
+            if (GodotObject.IsInstanceValid(packed))
+                packed.Dispose();
+        }
     }
 
     private async Task<bool> TestRegionalFoliageRuntimeStreaming()
