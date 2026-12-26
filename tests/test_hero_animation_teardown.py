@@ -40,6 +40,9 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("attachment.BoneIdx = -1", source)
         self.assertIn("attachment.UseExternalSkeleton = false", source)
         self.assertIn("attachment.ExternalSkeleton = new NodePath()", source)
+        self.assertIn("attachmentParent.RemoveChild(attachment)", source)
+        self.assertIn("attachment.Free()", source)
+        self.assertIn("TeardownBoneAttachmentsStillValidAfterFree", source)
         self.assertIn("attachment.BoneIdx < 0 && string.IsNullOrEmpty(attachment.BoneName)", source)
         self.assertIn("TeardownBoneAttachmentsObserved", source)
         self.assertIn("TeardownBoneAttachmentsUnbound", source)
@@ -91,6 +94,8 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("all_imported_bone_attachments_unbind_before_their_skeleton_leaves_the_scene_tree", runner)
         self.assertIn("imported_actor_subtrees_and_animation_players_are_destroyed_on_teardown", runner)
         self.assertIn("boneAttachmentsUnbound={Actors.OriginalActorVisual.TeardownBoneAttachmentsUnbound}", runner)
+        self.assertIn("boneAttachmentsStillValidAfterFree={Actors.OriginalActorVisual.TeardownBoneAttachmentsStillValidAfterFree}", runner)
+        self.assertIn("TeardownBoneAttachmentsStillValidAfterFree == 0", runner)
         self.assertIn("_actorVisualsReleasedBeforeFixtureDeletion++", runner)
         cleanup_helpers = runner[:runner.index("private static int PrepareActorVisualsForFixtureTeardown(Node root)")]
         self.assertNotRegex(cleanup_helpers, r"\b[A-Za-z_][A-Za-z0-9_.]*\.(?:QueueFree|Free)\(\);")
