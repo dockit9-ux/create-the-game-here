@@ -244,10 +244,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         string[] missingClips = RequiredBaseClips.Where(name => !clips.Contains(name)).ToArray();
         string signatureClip = form switch
         {
+            "Base" => "Technique_BaseCounter",
+            "RiftAwakening" => "Technique_RiftBlast",
             "WildheartAscension" => "Finisher_Wildheart",
             "AstralAscendant" => "Technique_CelestialSpear",
             "RiftSovereign" => "Ultimate_VoidImpact",
-            _ => "Technique_RiftBlast"
+            _ => ""
         };
 
         if (!clips.Contains(signatureClip))
