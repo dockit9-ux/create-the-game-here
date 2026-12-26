@@ -597,7 +597,11 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         if (primaryQuantity > 0)
             QuestService.Instance.RecordItemAcquired(primaryId, primaryQuantity);
         if (bonusQuantity > 0)
+        {
+            // RecordItemAcquired persists the same "world.item_acquired." + bonusId signal
+            // used by the archive story gate, while normalizing IDs in one shared path.
             QuestService.Instance.RecordItemAcquired(bonusId, bonusQuantity);
+        }
         WorldService.Instance.RecordTreasureOpened();
         CacheOpened?.Invoke();
         PlayTreasureChestOpenPresentation();
