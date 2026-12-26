@@ -119,6 +119,47 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("actorVisualsReleasedAtShutdown={actorVisualsReleasedAtShutdown}", runner)
         self.assertIn("pbrTextureSetsReleased={releasedPbrSets}", runner)
 
+    def test_runtime_pool_releases_retained_nodes_and_packed_scenes(self):
+        pool = read("godot/Scripts/Systems/RuntimeObjectPool.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("public bool ForgetPoolKey(string poolKey)", pool)
+        self.assertIn("scene.Dispose()", pool)
+        self.assertIn("public int ClearForShutdown()", pool)
+        self.assertIn("_available.Clear()", pool)
+        self.assertIn("_scenes.Clear()", pool)
+        self.assertIn("_snapshots.Clear()", pool)
+        self.assertIn("ClearForShutdown();", pool)
+        self.assertIn('pool.ForgetPoolKey("tests/old-lease-safe")', runner)
+        self.assertIn('pool.ForgetPoolKey("tests/pool-lease")', runner)
+        self.assertIn("RuntimeObjectPool.Instance.ClearForShutdown()", runner)
+        self.assertIn("pooledInstancesReleased={pooledInstancesReleased}", runner)
+
+    def test_test_runner_releases_impact_and_procedural_pbr_resource_caches(self):
+        impacts = read("godot/Scripts/Systems/CombatImpactFeedback.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("public static int ClearResourceCache()", impacts)
+        self.assertIn("ResourceCache.Clear()", impacts)
+        self.assertIn("CombatImpactFeedback.ClearResourceCache()", runner)
+        self.assertIn("impactResourceSetsReleased={impactResourceSetsReleased}", runner)
+        self.assertIn("EotrProceduralPbrTextureFactory.ClearCachedTextureSets()", runner)
+
+    def test_test_runner_releases_all_temporary_packed_scene_wrappers(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        helper_start = runner.index("private static Node InstantiateAndRelease(PackedScene packed)")
+        helpers_end = runner.index("private static IEnumerable<T> FindDescendants<T>", helper_start)
+        helpers = runner[helper_start:helpers_end]
+        test_methods = runner[:helper_start]
+        self.assertIn("packed.Dispose()", helpers)
+        self.assertIn("return packed.Instantiate()", helpers)
+        self.assertIn("return packed.Instantiate<T>()", helpers)
+        self.assertIn("return packed.GetState()", helpers)
+        self.assertIn("HasPackedSceneAsset", test_methods)
+        self.assertIn("InstantiateAndRelease(packed)", test_methods)
+        self.assertIn("GetSceneStateAndRelease(packed)", test_methods)
+        self.assertNotIn("packed.Instantiate()", test_methods)
+        self.assertNotIn("packed.Instantiate<", test_methods)
+        self.assertNotIn("packed.GetState()", test_methods)
+
     def test_enemy_boss_and_merchant_hosts_release_owned_original_visuals_on_exit(self):
         enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
         boss = read("godot/Scripts/Actors/BossCharacter.cs")
