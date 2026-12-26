@@ -54,6 +54,11 @@
       "evidence": [],
       "notes": "Inventory, equipment, skills, crafting, economy, quest chains, NPC sessions and all world interactions end-to-end."
     },
+    "complete_branching_campaign_and_final_boss": {
+      "passed": false,
+      "evidence": [],
+      "notes": "The complete main campaign, all regional branches and consequences, every ending/epilogue, final quest chain, final-boss unlock and post-boss resolution must be played through and verified with save/load evidence."
+    },
     "complete_audio_and_vfx": {
       "passed": false,
       "evidence": [],
@@ -99,5 +104,134 @@
       "evidence": [],
       "notes": "All seven original Unity EditMode/PlayMode C# test files and their 31 test methods must have one-to-one Godot regression equivalents, with a successful Godot C# test run recorded before release acceptance."
     }
-  }
+  },
+  "production_priority_order": [
+    {
+      "id": "character_art",
+      "title_en": "Final production art approval for the hero, enemies and bosses",
+      "title_ar": "الاعتماد الفني النهائي للبطل والأعداء والزعماء",
+      "gates": [
+        "complete_hero_and_character_art",
+        "original_blender_and_asset_integrity"
+      ],
+      "acceptance_criteria": [
+        "Approve final close-up hero, enemy and boss silhouettes, faces, armour, clothing, accessories, rigging, skinning and materials in the running game.",
+        "Verify all four hero forms and every required actor are imported, animated and visually reviewed; no primitive, capsule, grey-box or placeholder character may be accepted.",
+        "Record artist review evidence and Android-safe material/texture validation."
+      ]
+    },
+    {
+      "id": "final_lighting_and_visual_acceptance",
+      "title_en": "Final baked lighting, reflections and visual approval",
+      "title_ar": "الإضاءة المخبوزة النهائية والانعكاسات والاعتماد البصري",
+      "gates": [
+        "rendering_and_performance_acceptance"
+      ],
+      "acceptance_criteria": [
+        "Bake and save real LightmapGIData for each of the five regions and every required furnished interior; UV2 preparation alone is not a bake.",
+        "Reopen each scene and verify baked users remain present; review direct/indirect lighting, shadows, reflection probes, exposure and material response.",
+        "Record visual evidence for every region and interior, plus measured mobile rendering/performance results."
+      ]
+    },
+    {
+      "id": "animation_combat_and_transformations",
+      "title_en": "Final animation, combat, IK and all four transformation cinematics",
+      "title_ar": "اعتماد الحركات والقتال والـIK والتحولات السينمائية الأربع",
+      "gates": [
+        "animation_and_cinematics",
+        "combat_ai_bosses_and_abilities"
+      ],
+      "acceptance_criteria": [
+        "Accept the complete locomotion, traversal, weapon-specific attacks, combos, charged/aerial attacks, dodge, guard, parry, hit reactions and boss mechanics in live encounters.",
+        "Verify all four full-body transformation sequences, their individual entry/reveal/exit clips, camera choreography, effects, audio hooks and safe skip/restore.",
+        "Verify hand/foot IK, grounded contact, upper-body blending, weapon attachment and no unacceptable foot sliding."
+      ]
+    },
+    {
+      "id": "original_audio_music_and_vfx",
+      "title_en": "Original music, sound effects, voices and cinematic dialogue",
+      "title_ar": "الموسيقى والمؤثرات الصوتية والأصوات والحوارات السينمائية الأصلية",
+      "gates": [
+        "complete_audio_and_vfx"
+      ],
+      "acceptance_criteria": [
+        "Deliver original or properly licensed final music, regional ambience, weapon/impact/ability/weather/UI SFX and a finished mix.",
+        "Deliver recorded Arabic and English dialogue/voice-over for required cinematic and character lines; synthesized cues alone do not satisfy this gate.",
+        "Verify the music, dialogue and SFX buses, transitions, pause/resume and Android audio lifecycle."
+      ]
+    },
+    {
+      "id": "five_region_world_and_interactions",
+      "title_en": "Complete cities, villages, houses, caves, secrets and interactions across all five regions",
+      "title_ar": "استكمال المدن والقرى والبيوت والكهوف والأسرار والتفاعلات في المناطق الخمس",
+      "gates": [
+        "five_complete_regions_and_world_streaming",
+        "rpg_progression_quests_and_interactions"
+      ],
+      "acceptance_criteria": [
+        "Complete connected traversal, navigation, landmarks, settlements, furnished interiors, caves, dungeons, secrets, props and meaningful interactions in all five regions.",
+        "Verify region streaming, spawn/return paths, NPC and merchant placement, enemies, bosses, wildlife, weather and persistent world-state interactions.",
+        "Review each region in the running game; generated FBX counts or empty art scenes do not constitute content acceptance."
+      ]
+    },
+    {
+      "id": "complete_campaign_and_final_boss",
+      "title_en": "Complete main campaign, branches, consequences, endings and final-boss experience",
+      "title_ar": "إكمال القصة الرئيسية والفروع والنتائج والنهايات وتجربة الزعيم الأخير",
+      "gates": [
+        "complete_branching_campaign_and_final_boss"
+      ],
+      "acceptance_criteria": [
+        "Complete the main story and all required regional decisions, branches, consequences, character arcs and journal updates.",
+        "Verify every ending and its epilogue/reactions, final quest chain, final boss unlock, phases, defeat and post-boss resolution.",
+        "Prove decisions and campaign outcomes survive save/load and are consistent in a complete campaign run."
+      ]
+    },
+    {
+      "id": "arabic_english_ui_and_mobile_controls",
+      "title_en": "Final Arabic and English menus, settings and phone controls",
+      "title_ar": "اعتماد القوائم والإعدادات والتحكم العربي والإنجليزي على الهاتف",
+      "gates": [
+        "arabic_english_localization",
+        "mobile_controls_and_accessibility"
+      ],
+      "acceptance_criteria": [
+        "Finish all menus, HUD, pause, settings, language, credits, accessibility and control-layout screens.",
+        "Verify Arabic shaping, RTL, punctuation, mixed-direction text, English parity, text wrapping and safe-area layout.",
+        "Verify multitouch, joystick, camera, actions, vibration and accessibility on the target Android phone."
+      ]
+    },
+    {
+      "id": "unity_to_godot_source_parity",
+      "title_en": "Verify original Unity systems against Godot behavior, not file counts",
+      "title_ar": "مراجعة توافق أنظمة Unity الأصلية مع Godot دون الاكتفاء بعدّ الملفات",
+      "gates": [
+        "unity_runtime_source_parity",
+        "unity_editor_tool_parity",
+        "unity_test_source_parity",
+        "offline_save_and_unity_migration"
+      ],
+      "acceptance_criteria": [
+        "Compare every preserved Unity runtime module with its Godot counterpart by behavior, data, events, lifecycle and scene integration.",
+        "Disposition all nine Unity editor tools through a working Godot equivalent or a documented justified replacement.",
+        "Map every original Unity test file and method to executable Godot regression coverage; do not infer parity from file counts or filenames.",
+        "Preserve original Unity/Blender masters, manifests and source assets byte-for-byte unless an explicitly additive derivative is created."
+      ]
+    },
+    {
+      "id": "full_playthrough_and_delivery",
+      "title_en": "Complete start-to-finish game playthrough",
+      "title_ar": "تجربة لعب كاملة من البداية إلى النهاية",
+      "gates": [
+        "full_playthrough_and_regression_qa",
+        "android_device_acceptance",
+        "final_release_security_and_packaging"
+      ],
+      "acceptance_criteria": [
+        "Run a real start-to-finish playthrough: new game, opening, all regions, quests, interactions, equipment, combat, bosses, decisions, endings and save/load.",
+        "Complete regression and missing-asset checks, then install and test on Realme X2 Pro / Android 11 for sustained frame time, memory, heat, battery, touch, lifecycle and stability.",
+        "Only after all eight prior items and all release evidence pass may a signed final Android package be built and delivered."
+      ]
+    }
+  ]
 }
