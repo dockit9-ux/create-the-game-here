@@ -79,6 +79,11 @@
       "evidence": [],
       "notes": "Touch gestures, multitouch, safe areas, left-handed mode, vibration and accessibility on target devices."
     },
+    "five_region_lightmap_bakes_and_reflections": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Independent mandatory bake gate. Require real editor-generated and saved LightmapGIData for every required static lighting set across all five regions and all 16 authored interiors (the preserved Willowhaven Elder Hall plus 15 additive interior FBXs). Each baked resource must reopen successfully, contain real baked users, retain matching source/room/bake fingerprints, and cover the intended static meshes. Verify box-projected one-shot ReflectionProbe captures for each furnished room/settlement, inspect baked lighting/reflections, and record Android visual acceptance. StaticLightmaps import settings, valid UV2 arrays, a LightmapGI node, an empty .lmbake file, or headless import tests are preparation only and do not pass this gate."
+    },
     "rendering_and_performance_acceptance": {
       "passed": false,
       "evidence": [],
@@ -125,12 +130,13 @@
       "title_en": "Final baked lighting, reflections and visual approval",
       "title_ar": "الإضاءة المخبوزة النهائية والانعكاسات والاعتماد البصري",
       "gates": [
+        "five_region_lightmap_bakes_and_reflections",
         "rendering_and_performance_acceptance"
       ],
       "acceptance_criteria": [
-        "Bake and save real LightmapGIData for each of the five regions and every required furnished interior; UV2 preparation alone is not a bake.",
-        "Reopen each scene and verify baked users remain present; review direct/indirect lighting, shadows, reflection probes, exposure and material response.",
-        "Record visual evidence for every region and interior, plus measured mobile rendering/performance results."
+        "Generate and save real editor-baked LightmapGIData for every required static lighting set across the five regions and all sixteen authored interiors; verify each resource after reopening and confirm real baked users exist.",
+        "Verify box-projected one-shot reflection captures and review direct/indirect lighting, shadows, exposure, materials and reflections in every region and furnished interior.",
+        "Complete mobile visual acceptance and measure sustained frame time, memory, thermal behavior and stability on the Android reference device."
       ]
     },
     {
