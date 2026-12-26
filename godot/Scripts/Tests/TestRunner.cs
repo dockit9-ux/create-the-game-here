@@ -1962,6 +1962,8 @@ public partial class TestRunner : Node
 
         Check(TestPlayerSceneDependencies(),
             "player_scene_contains_every_required_runtime_component");
+        Check(await TestHeroAssetImport("res://art/characters/EOTR_Hero_Base.fbx", "Technique_BaseCounter"),
+            "blender_base_protagonist_has_its_own_original_rig_neutral_gear_and_base_counter_clip");
         Check(await TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftAwakening.fbx", "Technique_RiftBlast"),
             "blender_rift_awakening_has_original_rig_and_clips");
         Check(await TestHeroAssetImport("res://art/characters/EOTR_Hero_WildheartAscension.fbx", "Finisher_Wildheart"),
@@ -1987,6 +1989,8 @@ public partial class TestRunner : Node
         Check(TestExpandedRegionArchitectureCollisionImports(),
             "all_four_expanded_regions_have_biome_specific_static_architecture_collision");
 
+        Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_Base.tscn"),
+            "generated_independent_base_protagonist_scene_is_loadable");
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_RiftAwakening.tscn"),
             "generated_rift_awakening_scene_is_loadable");
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_WildheartAscension.tscn"),
@@ -3126,6 +3130,8 @@ public partial class TestRunner : Node
             return false;
 
         PlayerSnapshot stateSnapshot = GameState.Instance.Capture();
+        // Empty active transformation state must load the independent base hero.
+        GameState.Instance.ActiveForm = "";
         AddChild(player);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
@@ -3133,11 +3139,12 @@ public partial class TestRunner : Node
         Actors.HeroAnimationDriver driver =
             player.GetNode<Actors.HeroAnimationDriver>("HeroAnimationDriver");
 
-        bool originalBaseRigIsActive = HasSingleImportedHero(visual, "RiftAwakening") &&
+        bool originalBaseRigIsActive = HasSingleImportedHero(visual, "Base") &&
             driver.HasAnimationTree &&
             driver.AvailableClips.Contains("Idle") &&
             driver.AvailableClips.Contains("Walk") &&
-            driver.AvailableClips.Contains("Run");
+            driver.AvailableClips.Contains("Run") &&
+            driver.AvailableClips.Contains("Technique_BaseCounter");
 
         string[] forms =
         [
@@ -3188,10 +3195,18 @@ public partial class TestRunner : Node
                 invalidFormIsNonDestructive;
         }
 
+        player.RestoreBaseVisual();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        bool baseVisualRestoresAfterTransformations =
+            HasSingleImportedHero(visual, "Base") &&
+            driver.HasAnimationTree &&
+            driver.AvailableClips.Contains("Technique_BaseCounter");
+
         QueueFreeTestFixture(player);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GameState.Instance.Restore(stateSnapshot);
-        return originalBaseRigIsActive && everySwitchUsesOneOriginalRig;
+        return originalBaseRigIsActive && everySwitchUsesOneOriginalRig &&
+            baseVisualRestoresAfterTransformations;
     }
 
     private static bool HasSingleImportedHero(Node3D visual, string expectedSuffix)
