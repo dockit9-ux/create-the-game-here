@@ -274,10 +274,6 @@ public partial class OriginalActorVisual : Node3D
             else
             {
                 TeardownRootFreeAttempts++;
-                Node? rootParent = importedRoot.GetParent();
-                if (rootParent is not null)
-                    rootParent.RemoveChild(importedRoot);
-
                 Node[] importedNodes = FindDescendants<Node>(importedRoot)
                     .Where(node => !ReferenceEquals(node, importedRoot))
                     .Reverse()
@@ -301,12 +297,15 @@ public partial class OriginalActorVisual : Node3D
                         tree.ClearCaches();
                     }
 
-                    Node? nodeParent = importedNode.GetParent();
-                    if (nodeParent is not null)
-                        nodeParent.RemoveChild(importedNode);
+                    // Node.Free() detaches the node from its parent itself.
+                    // Do not call RemoveChild() first: imported FBX scenes can
+                    // contain generated-name child maps whose manual detach
+                    // triggers Godot's native parent/child hashtable diagnostic.
                     importedNode.Free();
                 }
 
+                // Free() removes the root from OriginalActorVisual as part of
+                // destruction; a separate RemoveChild() is intentionally avoided.
                 importedRoot.Free();
 
                 if (GodotObject.IsInstanceValid(importedRoot))
