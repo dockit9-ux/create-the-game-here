@@ -35,43 +35,43 @@ public static class CampaignProgressionCatalog
     [
         new(
             1, "campaign.roots", "verdant_reach",
-            "quest.first_echoes", "boss.verdant_guardian",
+            "quest.verdant.roots_that_remember", "boss.verdant_guardian",
             "loc.verdant.watchtower",
-            "أصداء الجذور", "Echoes of the Roots",
-            "اتبع الهمسات بين أطلال الغابة، واجمع أولى الأدلة على أن الصدع يغيّر ذاكرة العالم.",
-            "Follow the whispers through the forest ruins and uncover the first signs that the Rift is altering the world's memory.",
+            "الجذور التي تتذكر", "Roots That Remember",
+            "ابحث عن كهف الجذور واجمع الأعشاب التي تحفظ ذاكرة الغابة قبل أن تتلاشى همساتها.",
+            "Find the Rootbound Cavern and gather the herbs that preserve the forest's memory before its whispers fade.",
             "برج المراقبة المنهار", "Fallen Watchtower"),
         new(
             2, "campaign.forge", "ember_scar",
-            "quest.ember.ashen_forge", "boss.ember_tyrant",
+            "quest.ember.ashen_pottery", "boss.ember_tyrant",
             "loc.ember.obsidian_mine",
-            "قلب المسبك", "Heart of the Forge",
-            "أعد إشعال مسبك الرماد، واكتشف لماذا يتجمع وهج الصدع في قلب ندبة الجمر.",
-            "Rekindle the Ashen Forge and discover why the Rift's power is gathering beneath Ember Scar.",
+            "فرن تحت الرماد", "Kiln Beneath the Ash",
+            "ساعد باران على جمع خام الجمر وإعادة بناء فرن الفخار قرب منجم الأوبسيديان.",
+            "Help Baran gather ember ore and rebuild the pottery kiln beside the Obsidian Mine.",
             "منجم الأوبسيديان", "Obsidian Mine"),
         new(
             3, "campaign.frost", "frostveil",
-            "quest.frost.blueglass_cavern", "boss.frost_warden",
+            "quest.frost.windward_records", "boss.frost_warden",
             "loc.frost.windward_observatory",
-            "سجلّات الريح الباردة", "Records of the North Wind",
-            "اقتفِ أثر الحراس المفقودين تحت الجليد، واستعد السجلات التي تكشف أصل العاصفة.",
-            "Follow the lost watchers beneath the ice and recover the records that reveal the storm's origin.",
+            "سجلّات الريح الشمالية", "Records of the North Wind",
+            "ساعد هيليا على تسجيل أنماط الريح واستعد آثار الحراس من المرصد وكهف الزجاج الأزرق.",
+            "Help Helia record the wind patterns and recover the watchers' traces from the observatory and Blueglass Cavern.",
             "مرصد الرياح", "Windward Observatory"),
         new(
             4, "campaign.lanterns", "drowned_mire",
-            "quest.mire.drowned_chapel", "boss.mire_oracle",
+            "quest.mire.last_lantern", "boss.mire_oracle",
             "loc.mire.sunken_ferry",
-            "أنوار المستنقع", "Lanterns in the Mire",
-            "أعد الشظايا إلى دليل العبّارة، وأعد النور إلى المعبد الذي يخفي الطريق نحو القلعة.",
-            "Return the shards to the ferryman and relight the drowned chapel that conceals the way to the Citadel.",
+            "الفانوس الأخير", "The Last Lantern",
+            "أشعل نار المخيم واعثر على عبّارة الغارقين لإعادة النور والأمان إلى طريق المستنقع.",
+            "Light the campfire and find the Sunken Ferry to restore its lanterns and make the mire crossing safe again.",
             "عبّارة الغارقين", "Sunken Ferry"),
         new(
             5, "campaign.void", "hollow_citadel",
-            "quest.citadel.void_vault", "boss.rift_sovereign",
+            "quest.citadel.names_in_ash", "boss.rift_sovereign",
             "loc.citadel.outer_watch",
-            "ختم الفراغ الأخير", "The Final Void Seal",
-            "ادخل القلعة الجوفاء، واجمع الشظية الأخيرة، ثم واجه سيّد الصدع لإتمام الختم.",
-            "Enter the Hollow Citadel, claim the final shard, and face the Rift Sovereign to complete the seal.",
+            "أسماء في الرماد", "Names Written in Ash",
+            "ابحث في أرشيف الرماد وفعّل آلية الختم لكشف الأسماء التي مُحيت، ثم واجه سيّد الصدع.",
+            "Search the Ashen Archive and activate the seal mechanism to reveal the erased names, then face the Rift Sovereign.",
             "برج الحراسة الخارجي", "Outer Watch-post")
     ];
 
@@ -281,6 +281,12 @@ public static class CampaignProgressionCatalog
 
         if (Definitions.Length != 5)
             failures.Add("The main campaign must contain exactly five regional chapters.");
+        IReadOnlyList<EchoesOfTheRift.Systems.CampaignChapterDefinition> journalChapters =
+            CampaignChapterJournal.Chapters;
+        if (journalChapters.Count != Definitions.Length)
+            failures.Add("The progression catalog must match the five playable campaign journal chapters.");
+        if (NarrativeChoiceCatalog.Choices.Count != Definitions.Length)
+            failures.Add("Each main campaign chapter must have exactly one permanent regional decision.");
 
         for (int index = 0; index < Definitions.Length; index++)
         {
@@ -298,6 +304,20 @@ public static class CampaignProgressionCatalog
                 failures.Add(chapter.Id + ": unknown region " + chapter.RegionId);
             if (!GameCatalog.Quests.ContainsKey(chapter.QuestId))
                 failures.Add(chapter.Id + ": missing main quest " + chapter.QuestId);
+            if (index < journalChapters.Count)
+            {
+                EchoesOfTheRift.Systems.CampaignChapterDefinition journalChapter = journalChapters[index];
+                if (journalChapter.Number != chapter.Order ||
+                    journalChapter.RegionId != chapter.RegionId ||
+                    journalChapter.MainQuestId != chapter.QuestId ||
+                    journalChapter.BossId != chapter.BossId)
+                    failures.Add(chapter.Id + ": progression, playable journal and boss-gate chapter data do not match.");
+            }
+
+            int linkedDecisionCount = NarrativeChoiceCatalog.Choices.Count(
+                choice => choice.UnlockQuestId == chapter.QuestId);
+            if (linkedDecisionCount != 1)
+                failures.Add(chapter.Id + ": the playable main quest must unlock exactly one permanent regional decision.");
 
             BossDefinition? boss = GameCatalog.Bosses.FirstOrDefault(
                 item => item.Id == chapter.BossId);
