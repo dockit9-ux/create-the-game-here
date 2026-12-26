@@ -191,6 +191,32 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("WorldService.Instance.Restore(persistedWorld)", helper)
         self.assertIn("CampaignEndingUnlocked", helper)
 
+    def test_live_gameplay_launches_final_3d_epilogue_after_dialogue_closes(self):
+        gameplay = (ROOT / "godot/Scripts/GameplayController.cs").read_text(encoding="utf-8")
+        dialogue = (ROOT / "godot/Scripts/World/NpcDialogueController.cs").read_text(encoding="utf-8")
+        self.assertIn("CampaignEndingUnlocked += OnCampaignEndingUnlocked", gameplay)
+        self.assertIn("CampaignEndingUnlocked -= OnCampaignEndingUnlocked", gameplay)
+        self.assertIn("NpcDialogueController.HasActiveDialogue", gameplay)
+        self.assertIn("tree.CreateTimer(.1, true)", gameplay)
+        self.assertIn("stage.Configure(outcome.Route, heroForm)", gameplay)
+        self.assertIn("stage.CloseRequested += OnCampaignEndingCloseRequested", gameplay)
+        self.assertIn('SetPersistentFlag("campaign.ending.presented")', gameplay)
+        self.assertIn("GetTree().Paused = false", gameplay)
+        self.assertIn("public static bool HasActiveDialogue", dialogue)
+        self.assertIn("ActiveSession.IsDialogueActive", dialogue)
+
+    def test_final_epilogue_has_bilingual_choice_recap_and_world_return_action(self):
+        stage = (ROOT / "godot/Scripts/UI/CampaignEndingCinematicStage.cs").read_text(encoding="utf-8")
+        self.assertIn("BuildEpilogueOverlay()", stage)
+        self.assertIn("GetEndingTitle(Route, english)", stage)
+        self.assertIn("GetEndingBody(Route, english)", stage)
+        self.assertIn("GetDecisionRecapLines", stage)
+        self.assertIn('Name = "EpilogueDecisionRecap"', stage)
+        self.assertIn('Name = "EpilogueReturnButton"', stage)
+        self.assertIn('"Return to the world"', stage)
+        self.assertIn('"العودة إلى العالم"', stage)
+        self.assertIn("CloseRequested?.Invoke()", stage)
+
     def test_static_environment_filter_excludes_characters_and_collision_only_meshes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
