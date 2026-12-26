@@ -82,8 +82,10 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         GameState.Instance.PlayerPosition = GlobalPosition;
         if (GameState.Instance.PlayerRotation != Quaternion.Identity)
             GlobalRotation = GameState.Instance.PlayerRotation.GetEuler();
-        ApplyFormVisual(string.IsNullOrEmpty(GameState.Instance.ActiveForm)
-            ? "rift_awakening" : GameState.Instance.ActiveForm);
+        if (string.IsNullOrWhiteSpace(GameState.Instance.ActiveForm))
+            ApplyBaseVisual();
+        else
+            ApplyFormVisual(GameState.Instance.ActiveForm);
     }
 
     public static float ComputeDynamicCameraFov(
@@ -745,7 +747,10 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
 
         // Skip must still commit the unlocked form, then restore the camera and input.
         string targetForm = GameCatalog.NormalizeFormId(GameState.Instance.ActiveForm);
-        ApplyFormVisual(string.IsNullOrEmpty(targetForm) ? "rift_awakening" : targetForm);
+        if (string.IsNullOrWhiteSpace(targetForm))
+            ApplyBaseVisual();
+        else
+            ApplyFormVisual(targetForm);
         _animationDriver.ReleaseActionLock();
 
         if (_transformationDirector is not null && _transformationDirector.IsRunning)
@@ -913,6 +918,16 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
                 child.Visible);
     }
 
+    /// <summary>
+    /// Loads the untransformed protagonist. The base character is a distinct
+    /// Blender-authored rig and is deliberately not a GameCatalog transformation.
+    /// </summary>
+    public void ApplyBaseVisual()
+    {
+        const string resourcePath = "res://art/characters/EOTR_Hero_Base.fbx";
+        TryApplyOriginalHeroVisual(resourcePath, "Base", "base protagonist");
+    }
+
     public void ApplyFormVisual(string formId)
     {
         string canonicalForm = GameCatalog.NormalizeFormId(formId);
@@ -931,31 +946,41 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             _ => throw new InvalidOperationException($"No visual mapping for validated form '{canonicalForm}'.")
         };
         string resourcePath = $"res://art/characters/EOTR_Hero_{suffix}.fbx";
+        TryApplyOriginalHeroVisual(resourcePath, suffix, "transformation " + canonicalForm);
+    }
+
+    private bool TryApplyOriginalHeroVisual(
+        string resourcePath, string modelName, string roleDescription)
+    {
         if (!ResourceLoader.Exists(resourcePath))
         {
-            GD.PushWarning($"[EOTR][FORM] Original hero form asset is missing; current visual is preserved: {resourcePath}");
-            return;
+            GD.PushWarning(
+                $"[EOTR][HERO] Original {roleDescription} asset is missing; current visual is preserved: {resourcePath}");
+            return false;
         }
 
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
         Node3D? model = packed?.Instantiate<Node3D>();
         if (model is null)
         {
-            GD.PushWarning($"[EOTR][FORM] Original hero form scene failed to instantiate; current visual is preserved: {resourcePath}");
-            return;
+            GD.PushWarning(
+                $"[EOTR][HERO] Original {roleDescription} scene failed to instantiate; current visual is preserved: {resourcePath}");
+            return false;
         }
 
-        model.Name = "ImportedForm_" + suffix;
+        model.Name = "ImportedForm_" + modelName;
         Node3D visual = GetNode<Node3D>("Visual");
         if (!CommitExclusiveImportedForm(visual, model))
         {
             model.QueueFree();
-            GD.PushError($"[EOTR][FORM] Could not atomically replace the current hero visual with '{suffix}'.");
-            return;
+            GD.PushError(
+                $"[EOTR][HERO] Could not atomically replace the current visual with '{roleDescription}'.");
+            return false;
         }
 
         _animationDriver.BindOriginalHero(model);
         ApplyEquippedWeaponVisual();
+        return true;
     }
 
     private void OnEquippedWeaponChanged() => ApplyEquippedWeaponVisual();
@@ -970,6 +995,6 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             GD.PushWarning($"[EOTR][WEAPON_VISUAL] Original hero FBX has no visible weapon mesh for style '{weapon.Style}'.");
     }
 
-    /// <summary>The introductory Rift Awakening FBX is the preserved base-form hero rig.</summary>
-    public void RestoreBaseVisual() => ApplyFormVisual("rift_awakening");
+    /// <summary>Returns to the independent untransformed protagonist, not a transformation form.</summary>
+    public void RestoreBaseVisual() => ApplyBaseVisual();
 }
