@@ -1402,6 +1402,40 @@ public partial class TestRunner : Node
         Check(allLightmapChunksReady && validatedLightmapChunkCount == 64,
             "all_sixty_four_streamed_lod0_region_chunks_have_uv2_and_static_gi_meshes");
 
+        if (string.Equals(
+                global::System.Environment.GetEnvironmentVariable("EOTR_REQUIRE_BAKED_LIGHTMAPS"),
+                "1", StringComparison.Ordinal))
+        {
+            string[] bakedRegionScenes =
+            [
+                "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn",
+                "res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn",
+                "res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn",
+                "res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn",
+                "res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn"
+            ];
+            bool fiveRegionBakesPersisted = bakedRegionScenes.All(TestPersistedBakedLightmapData);
+            int bakedChunkCount = 0;
+            bool allStreamedChunkBakesPersisted = true;
+            foreach (string regionId in ["ember_scar", "frostveil", "drowned_mire", "hollow_citadel"])
+            {
+                for (int cellX = 0; cellX < 4; cellX++)
+                {
+                    for (int cellY = 0; cellY < 4; cellY++)
+                    {
+                        bool found = RegionSceneCatalog.TryGetChunkScenePath(
+                            regionId, cellX, cellY, out string chunkPath);
+                        bool baked = found && TestPersistedBakedLightmapData(chunkPath);
+                        allStreamedChunkBakesPersisted &= baked;
+                        if (baked)
+                            bakedChunkCount++;
+                    }
+                }
+            }
+            Check(fiveRegionBakesPersisted && allStreamedChunkBakesPersisted && bakedChunkCount == 64,
+                "all_five_region_scenes_and_64_streamed_lod0_chunks_reload_real_saved_lightmap_data");
+        }
+
         Vector2 lowerLeftCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(0, 0);
         Vector2 upperRightCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(3, 3);
         bool canopyBudgetScalesAcrossAndroidTiers =
@@ -4605,6 +4639,37 @@ public partial class TestRunner : Node
         finally
         {
             FreeTestFixture(root);
+        }
+    }
+
+    private static bool TestPersistedBakedLightmapData(string resourcePath)
+    {
+        PackedScene? packed = ResourceLoader.Load<PackedScene>(resourcePath);
+        if (packed is null || !packed.CanInstantiate())
+            return false;
+
+        Node instance = packed.Instantiate();
+        try
+        {
+            LightmapGI[] lightmaps = FindDescendants<LightmapGI>(instance).ToArray();
+            if (lightmaps.Length != 1 || lightmaps[0].LightData is not LightmapGIData data)
+                return false;
+
+            string dataPath = data.ResourcePath;
+            bool ready = data.GetUserCount() > 0 && data.LightmapTextures.Count > 0 &&
+                dataPath.EndsWith(".lmbake", StringComparison.OrdinalIgnoreCase) &&
+                FileAccess.FileExists(dataPath) &&
+                FileAccess.GetFileAsBytes(dataPath).Length > 0;
+            if (!ready)
+                GD.PushError(
+                    $"[EOTR][LIGHTMAP_BAKE_ACCEPT] scene={resourcePath}; " +
+                    $"users={data.GetUserCount()}; atlases={data.LightmapTextures.Count}; " +
+                    $"path={dataPath}; file={FileAccess.FileExists(dataPath)}.");
+            return ready;
+        }
+        finally
+        {
+            FreeTestFixture(instance);
         }
     }
 
