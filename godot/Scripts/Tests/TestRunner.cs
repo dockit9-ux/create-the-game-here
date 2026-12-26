@@ -2782,6 +2782,8 @@ public partial class TestRunner : Node
         Check(baranQuestCompleted && heliaQuestCompleted && sadaQuestCompleted &&
             orinQuestCompleted && GameCatalog.Quests.Count == 18,
             "all_five_regional_side_quests_complete_from_their_actual_world_events_and_claim_rewards");
+        Check(TestCampaignDecisionRoundtrip(),
+            "five_real_bilingual_campaign_choices_unlock_three_distinct_endings_and_survive_world_and_quest_save_restore");
 
         var signalHistorySnapshot = QuestService.Instance.Capture();
         int savedCampfireSignals = signalHistorySnapshot.SignalHistory?
@@ -4672,6 +4674,112 @@ public partial class TestRunner : Node
         {
             FreeTestFixture(instance);
         }
+    }
+
+    private bool TestCampaignDecisionRoundtrip()
+    {
+        WorldSnapshot worldBefore = WorldService.Instance.Capture();
+        QuestSnapshot questsBefore = QuestService.Instance.Capture();
+        PlayerSnapshot playerBefore = GameState.Instance.Capture();
+        ProgressionSnapshot progressionBefore = ProgressionService.Instance.Capture();
+        InventorySnapshot inventoryBefore = InventoryService.Instance.Capture();
+        int unlockedEvents = 0;
+        Action<CampaignConsequenceOutcome> onEndingUnlocked = _ => unlockedEvents++;
+        QuestService.Instance.CampaignEndingUnlocked += onEndingUnlocked;
+        bool allRoutesPassed = true;
+
+        try
+        {
+            (string RouteId, Func<int, string> OptionId)[] scenarios =
+            [
+                ("restoration", index => NarrativeChoiceCatalog.Choices[index].First.Id),
+                ("balance", index => index < 3
+                    ? NarrativeChoiceCatalog.Choices[index].First.Id
+                    : NarrativeChoiceCatalog.Choices[index].Second.Id),
+                ("containment", index => NarrativeChoiceCatalog.Choices[index].Second.Id)
+            ];
+
+            for (int scenarioIndex = 0; scenarioIndex < scenarios.Length; scenarioIndex++)
+            {
+                WorldService.Instance.Restore(worldBefore);
+                QuestService.Instance.Restore(questsBefore);
+                GameState.Instance.Restore(playerBefore);
+                ProgressionService.Instance.Restore(progressionBefore);
+                InventoryService.Instance.Restore(inventoryBefore);
+
+                foreach (string route in ["restoration", "balance", "containment"])
+                    WorldService.Instance.SetPersistentFlag("campaign.route." + route, false);
+                WorldService.Instance.SetPersistentFlag("campaign.ending.unlocked", false);
+                WorldService.Instance.SetPersistentFlag("campaign.ending.presented", false);
+                foreach (CampaignEndingDefinition ending in CampaignEndingCatalog.All)
+                    WorldService.Instance.SetPersistentFlag(ending.PersistentFlag, false);
+
+                foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices)
+                    QuestService.Instance.CompletedQuests.Add(choice.UnlockQuestId);
+                WorldService.Instance.CompletedBosses.Add("boss.rift_sovereign");
+
+                bool everyChoiceCommitted = true;
+                for (int choiceIndex = 0; choiceIndex < NarrativeChoiceCatalog.Choices.Count; choiceIndex++)
+                {
+                    NarrativeChoiceDefinition choice = NarrativeChoiceCatalog.Choices[choiceIndex];
+                    string optionId = scenarios[scenarioIndex].OptionId(choiceIndex);
+                    everyChoiceCommitted &= QuestService.Instance.TryRecordStoryChoice(
+                        choice.Id, optionId, out NarrativeChoiceOption? selected) && selected is not null;
+                }
+
+                CampaignConsequenceOutcome outcome =
+                    CampaignConsequenceCatalog.Resolve(QuestService.Instance.StoryChoices);
+                string expectedFlag = "campaign.route." + scenarios[scenarioIndex].RouteId;
+                bool routeUnlocked = everyChoiceCommitted &&
+                    QuestService.Instance.HasAllCompletedCampaignDecisions &&
+                    outcome.HasAllFiveDecisions &&
+                    CampaignConsequenceCatalog.GetRouteId(outcome) == scenarios[scenarioIndex].RouteId &&
+                    WorldService.Instance.HasPersistentFlag(expectedFlag) &&
+                    WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked") &&
+                    unlockedEvents == scenarioIndex + 1;
+
+                string[] recapEnglish = CampaignConsequenceCatalog.GetDecisionRecapLines(
+                    QuestService.Instance.StoryChoices, english: true).ToArray();
+                string[] recapArabic = CampaignConsequenceCatalog.GetDecisionRecapLines(
+                    QuestService.Instance.StoryChoices, english: false).ToArray();
+                QuestSnapshot persistedQuests = QuestService.Instance.Capture();
+                WorldSnapshot persistedWorld = WorldService.Instance.Capture();
+
+                // Simulate a save/load boundary: clear the live values, then restore
+                // both snapshots in the same order as SaveService.LoadSlot.
+                QuestService.Instance.StoryChoices.Clear();
+                WorldService.Instance.PersistentFlags.Clear();
+                QuestService.Instance.Restore(persistedQuests);
+                WorldService.Instance.Restore(persistedWorld);
+
+                CampaignConsequenceOutcome restoredOutcome =
+                    CampaignConsequenceCatalog.Resolve(QuestService.Instance.StoryChoices);
+                bool saveRoundtrip = QuestService.Instance.StoryChoices.Count == 5 &&
+                    QuestService.Instance.HasAllCompletedCampaignDecisions &&
+                    CampaignConsequenceCatalog.GetRouteId(restoredOutcome) == scenarios[scenarioIndex].RouteId &&
+                    WorldService.Instance.HasPersistentFlag(expectedFlag) &&
+                    recapEnglish.Length == 5 && recapArabic.Length == 5;
+                allRoutesPassed &= routeUnlocked && saveRoundtrip;
+
+                if (!routeUnlocked || !saveRoundtrip)
+                    GD.PushError(
+                        $"[EOTR][CAMPAIGN_ACCEPT] route={scenarios[scenarioIndex].RouteId}; " +
+                        $"committed={everyChoiceCommitted}; route_unlocked={routeUnlocked}; " +
+                        $"save_roundtrip={saveRoundtrip}; events={unlockedEvents}; " +
+                        $"decisions={QuestService.Instance.StoryChoices.Count}.");
+            }
+        }
+        finally
+        {
+            QuestService.Instance.CampaignEndingUnlocked -= onEndingUnlocked;
+            WorldService.Instance.Restore(worldBefore);
+            QuestService.Instance.Restore(questsBefore);
+            GameState.Instance.Restore(playerBefore);
+            ProgressionService.Instance.Restore(progressionBefore);
+            InventoryService.Instance.Restore(inventoryBefore);
+        }
+
+        return allRoutesPassed && unlockedEvents == 3;
     }
 
     private bool TestStaticLightmapReadiness(string resourcePath, bool requireCollision = false)
