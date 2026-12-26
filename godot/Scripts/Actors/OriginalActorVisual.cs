@@ -257,9 +257,13 @@ public partial class OriginalActorVisual : Node3D
             animationPlayer.ClearCaches();
         }
 
-        // Measure whether Godot invalidates the imported subtree synchronously.
-        // The counters are test diagnostics only; they help separate leaked native
-        // nodes from ResourceLoader-cached resources during headless shutdown.
+        // Imported FBX scenes can leave their AnimationPlayer and rig descendants
+        // detached but still alive when only the instance root is freed. This was
+        // observed in headless acceptance: the root became invalid while all 95
+        // imported AnimationPlayers survived as orphan nodes. Tear the imported
+        // hierarchy down explicitly, deepest-first, after removing its root from
+        // the live tree. Stop and clear animation caches before freeing each player
+        // so no AnimationMixer retains stale skeleton NodePaths.
         if (importedRoot is not null &&
             GodotObject.IsInstanceValid(importedRoot))
         {
@@ -270,9 +274,39 @@ public partial class OriginalActorVisual : Node3D
             else
             {
                 TeardownRootFreeAttempts++;
-                Node? parent = importedRoot.GetParent();
-                if (parent is not null)
-                    parent.RemoveChild(importedRoot);
+                Node? rootParent = importedRoot.GetParent();
+                if (rootParent is not null)
+                    rootParent.RemoveChild(importedRoot);
+
+                Node[] importedNodes = FindDescendants<Node>(importedRoot)
+                    .Where(node => !ReferenceEquals(node, importedRoot))
+                    .Reverse()
+                    .ToArray();
+
+                foreach (Node importedNode in importedNodes)
+                {
+                    if (!GodotObject.IsInstanceValid(importedNode))
+                        continue;
+
+                    if (importedNode is AnimationPlayer player)
+                    {
+                        player.Stop();
+                        player.ClearQueue();
+                        player.ClearCaches();
+                    }
+                    else if (importedNode is AnimationTree tree)
+                    {
+                        tree.Active = false;
+                        tree.Set("active", false);
+                        tree.ClearCaches();
+                    }
+
+                    Node? nodeParent = importedNode.GetParent();
+                    if (nodeParent is not null)
+                        nodeParent.RemoveChild(importedNode);
+                    importedNode.Free();
+                }
+
                 importedRoot.Free();
 
                 if (GodotObject.IsInstanceValid(importedRoot))

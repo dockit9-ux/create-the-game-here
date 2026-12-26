@@ -2882,6 +2882,12 @@ public partial class TestRunner : Node
             $"actorPlayersStillValidAfterFree={Actors.OriginalActorVisual.TeardownAnimationPlayersStillValidAfterFree}; " +
             $"remaining={GetChildCount()}; pbrTextureSetsReleased={releasedPbrSets}; " +
             $"managedMemory={managedMemoryBytes} bytes.");
+
+        Check(
+            Actors.OriginalActorVisual.TeardownRootsStillValidAfterFree == 0 &&
+            Actors.OriginalActorVisual.TeardownAnimationPlayersStillValidAfterFree == 0 &&
+            Actors.OriginalActorVisual.TeardownRootFreeAttempts >= _actorVisualsReleasedBeforeFixtureDeletion,
+            "imported_fbx_actor_teardown_frees_detached_rigs_and_animation_players_without_orphans");
         tree.Quit(_failed == 0 ? 0 : 1);
     }
 
