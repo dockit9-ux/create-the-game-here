@@ -4665,7 +4665,7 @@ public partial class TestRunner : Node
                 GD.PushError(
                     $"[EOTR][LIGHTMAP_BAKE_ACCEPT] scene={resourcePath}; " +
                     $"users={data.GetUserCount()}; atlases={data.LightmapTextures.Count}; " +
-                    $"path={dataPath}; file={FileAccess.FileExists(dataPath)}.");
+                    $"path={dataPath}; file={Godot.FileAccess.FileExists(dataPath)}.");
             return ready;
         }
         finally
