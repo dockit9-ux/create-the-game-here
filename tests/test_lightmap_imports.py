@@ -152,6 +152,9 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("packed.Dispose()", pipeline)
         self.assertIn("ResourceLoader.Load<LightmapGIData>(lightmapDataPath)", pipeline)
         self.assertIn("GetLightmapFingerprintSidecarPath(scenePath)", pipeline)
+        self.assertIn("WriteLightmapFingerprintSidecar(scenePath, bakedFingerprint)", pipeline)
+        self.assertIn("TryReadLightmapFingerprintSidecar(", pipeline)
+        self.assertIn("savedFingerprint == expectedFingerprint", pipeline)
         prepare_start = pipeline.index("private static void PrepareLightmapBakeStatus(")
         prepare_end = pipeline.index("private static string ComputeLightmapBakeFingerprint(", prepare_start)
         prepare = pipeline[prepare_start:prepare_end]
