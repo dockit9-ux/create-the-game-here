@@ -366,9 +366,13 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
             ? "Idle"
             : NpcRoutineCatalog.GetAmbientAnimation(_routineProfile, _schedulePeriod);
         bool workClip = string.Equals(clip, "Work", StringComparison.Ordinal);
-        SetWorking(workClip);
-        if (!workClip)
+        if (workClip)
+            SetWorking(true);
+        else
+        {
+            SetWorking(false);
             _npc.SetAmbientRoutineAnimation(clip);
+        }
     }
 
     public void Configure(
