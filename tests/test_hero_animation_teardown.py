@@ -149,6 +149,23 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("runtimePool?.ClearForShutdown()", runner)
         self.assertIn("pooledInstancesReleased={pooledInstancesReleased}", runner)
 
+    def test_audio_manager_stops_detaches_and_disposes_generator_playback_resources(self):
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        exit_start = audio.index("public override void _ExitTree()")
+        shutdown = audio[exit_start:]
+        self.assertIn("static void StopAndDetach(AudioStreamPlayer? player)", shutdown)
+        self.assertIn("player.Stop()", shutdown)
+        self.assertIn("player.Stream = null!", shutdown)
+        self.assertIn("static void ReleaseResource(GodotObject? resource)", shutdown)
+        self.assertIn("resource.Dispose()", shutdown)
+        for name in ("music", "ambience", "sfx", "dialogue"):
+            self.assertIn(f"ReleaseResource(_{name}Playback)", shutdown)
+            self.assertIn(f"ReleaseResource(_{name}Generator)", shutdown)
+        self.assertIn("foreach (AudioStreamWav stream in _spatialCueStreams.Values)", shutdown)
+        self.assertIn("ReleaseResource(stream)", shutdown)
+        self.assertLess(shutdown.index("player.Stream = null!"), shutdown.index("ReleaseResource(_musicPlayback)"))
+        self.assertLess(shutdown.index("ReleaseResource(_musicPlayback)"), shutdown.index("_musicPlayback = null"))
+
     def test_test_runner_releases_impact_and_procedural_pbr_resource_caches(self):
         impacts = read("godot/Scripts/Systems/CombatImpactFeedback.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")
