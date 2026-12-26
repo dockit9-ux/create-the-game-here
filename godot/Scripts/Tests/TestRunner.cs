@@ -2908,7 +2908,8 @@ public partial class TestRunner : Node
 
         Check(Actors.OriginalActorVisual.TeardownBoneAttachmentsObserved > 0 &&
             Actors.OriginalActorVisual.TeardownBoneAttachmentsUnbound ==
-                Actors.OriginalActorVisual.TeardownBoneAttachmentsObserved,
+                Actors.OriginalActorVisual.TeardownBoneAttachmentsObserved &&
+            Actors.OriginalActorVisual.TeardownBoneAttachmentsStillValidAfterFree == 0,
             "all_imported_bone_attachments_unbind_before_their_skeleton_leaves_the_scene_tree");
         Check(Actors.OriginalActorVisual.TeardownRootFreeAttempts > 0 &&
             Actors.OriginalActorVisual.TeardownRootsStillValidAfterFree == 0 &&
@@ -2926,6 +2927,7 @@ public partial class TestRunner : Node
             $"actorPlayersStillValidAfterFree={Actors.OriginalActorVisual.TeardownAnimationPlayersStillValidAfterFree}; " +
             $"boneAttachmentsObserved={Actors.OriginalActorVisual.TeardownBoneAttachmentsObserved}; " +
             $"boneAttachmentsUnbound={Actors.OriginalActorVisual.TeardownBoneAttachmentsUnbound}; " +
+            $"boneAttachmentsStillValidAfterFree={Actors.OriginalActorVisual.TeardownBoneAttachmentsStillValidAfterFree}; " +
             $"remaining={GetChildCount()}; pbrTextureSetsReleased={releasedPbrSets}; " +
             $"managedMemory={managedMemoryBytes} bytes.");
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
