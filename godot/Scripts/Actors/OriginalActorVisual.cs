@@ -270,11 +270,9 @@ public partial class OriginalActorVisual : Node3D
 
                 TeardownBoneAttachmentsObserved++;
                 if (attachment.BoneIdx >= 0)
-                {
                     attachment.BoneIdx = -1;
-                    if (attachment.BoneIdx < 0)
-                        TeardownBoneAttachmentsUnbound++;
-                }
+                if (attachment.BoneIdx < 0)
+                    TeardownBoneAttachmentsUnbound++;
             }
         }
 
