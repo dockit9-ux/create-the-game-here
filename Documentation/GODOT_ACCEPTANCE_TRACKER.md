@@ -2,6 +2,14 @@
 
 Updated: 2026-12-26. Active production branch: `feature/aaa-interiors-five-region-production`. PR #8 integration is merged into this isolated production branch and is not merged into stable `main`.
 
+## Independent base protagonist asset generated and committed — 26 December 2026
+
+- [Godot Hero Animation Asset Pipeline run #51960777240](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51960777240) succeeded and committed the additive art output at `a8db739c0d17dad17a1f1ecfe46fddb86bbdeeaf`.
+- The new independent source asset is `godot/art/characters/EOTR_Hero_Base.fbx` (12,061,900 bytes). Its manifest record is `type=base-character`, `role=base_protagonist`, without a transformation `form` ID.
+- Blender 5.2.5 reports 22,006 vertices, 43,368 triangles, 33 bones (32 deforming), 44 named animation clips, a dedicated `Technique_BaseCounter` action, seven facial controls/clips, six skinned weapon visuals across all six weapon categories, 33 unique armor detail parts, five cloth detail parts, and 16 authored hair details with six spring bones.
+- The four transformation records remain exactly `RiftAwakening`, `WildheartAscension`, `AstralAscendant`, and `RiftSovereign`; the new base asset is a separate role rather than a fifth unlockable form.
+- The pipeline checked the protected original Unity/Blender source hashes before and after generation and passed its validation. This is an asset-generation/import-source milestone, not visual artist approval; the base hero must still pass Godot scene import, in-engine visual review and target-device acceptance.
+
 ## Latest successful Godot source and gameplay validation — 26 December 2026
 
 - [Godot Source Validation run #51958916807](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51958916807) completed successfully on commit `0864fd6b2261fa639c0fd743aa1adb95d212c697` in the active production branch.
