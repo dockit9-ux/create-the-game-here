@@ -10,17 +10,18 @@ Updated: 2026-12-26. Active production branch: `feature/aaa-interiors-five-regio
 - The four transformation records remain exactly `RiftAwakening`, `WildheartAscension`, `AstralAscendant`, and `RiftSovereign`; the new base asset is a separate role rather than a fifth unlockable form.
 - The pipeline checked the protected original Unity/Blender source hashes before and after generation and passed its validation. This is an asset-generation/import-source milestone, not visual artist approval; the base hero must still pass Godot scene import, in-engine visual review and target-device acceptance.
 
-## Latest successful Godot source and gameplay validation — 26 December 2026
+## Latest successful base-hero import and Godot gameplay validation — 26 December 2026
 
-- [Godot Source Validation run #51958916807](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51958916807) completed successfully on commit `0864fd6b2261fa639c0fd743aa1adb95d212c697` in the active production branch.
-- [Repository Quality Gate run #51958916798](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51958916798) passed **527 Python repository/regression tests / 0 failures**.
-- The Godot source-validation workflow passed the Unity/Godot source-inventory audit, release-manifest checks, Godot 4.8 Mono / .NET 10 C# solution build, all additive regional FBX checks, complete Godot resource import, LightmapGI UV2 configuration and reimport, retained static-lightmap import settings, and per-mesh UV diagnostics.
-- The Godot gameplay/save smoke-test step completed successfully. The workflow also verified that no Android package was exported.
-- Campaign finale progression is now aligned with the five live, playable regional main quests and their five permanent narrative decisions. The finale acceptance regression also checks that an already-defeated final Sovereign does not bypass the remaining regional boss sequence.
-- Verification boundary: this run proves source compilation, resource import and headless gameplay/save tests; it does **not** approve the art visually, establish all Unity behaviors as equivalent, or prove full start-to-finish playthrough on a phone. UV2 preparation/reimport is not a real LightmapGIData bake; the bake/reflection gate stays closed. No APK was exported.
-- The release manifest remains `release_ready: false`; the only accepted release gate remains `original_blender_and_asset_integrity`. All other gates remain closed pending their own evidence.
+- [Godot Source Validation run #51962144809](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51962144809) completed successfully on commit `8bf3919265c4178d821fc166676919116f97a118`.
+- [Repository Quality Gate run #51962144830](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51962144830) passed **533 Python repository/regression tests / 0 failures**.
+- The Godot workflow passed the source inventory audit, release-manifest checks, Godot 4.8 Mono / .NET 10 compilation, all regional FBX checks, full resource import, LightmapGI UV2 configuration/reimport, retained static-lightmap settings, per-mesh diagnostics, and the Godot gameplay/save smoke-test step. The no-APK guard also passed.
+- The independent `EOTR_Hero_Base.fbx` imported successfully and the art pipeline generated `res://scenes/generated/characters/EOTR_Hero_Base.tscn` alongside the four separate transformation scenes.
+- The gameplay regression starts with an empty active-form state, requires the Base rig and `Technique_BaseCounter`, switches through all four transformations, then calls `RestoreBaseVisual` and requires the independent Base rig again. This step completed successfully.
+- The post-import signature policy now maps Base to `Technique_BaseCounter`, Rift Awakening to `Technique_RiftBlast`, and each remaining transformation to its own signature. A regression prevents Base from falling through to the Awakening signature.
+- This validates source compilation, editor import and headless gameplay/save behavior; it is **not** final artist approval of the base hero, transformations, enemy/boss models or lighting. UV2 preparation/reimport is not a real `LightmapGIData` bake. There is still no physical Realme X2 Pro performance/thermal/battery test, no full start-to-finish phone playthrough, and no APK was exported.
+- `Documentation/GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`; the accepted asset-integrity gate does not imply the remaining artistic, lighting, audio, campaign, parity or device gates have passed.
 
-## Latest verified integration — seven production gaps connected and headless-tested (2026-12-26)
+# Latest verified integration — seven production gaps connected and headless-tested (2026-12-26)
 
 - Integration PR [#8](https://github.com/dockit9-ux/create-the-game-here/pull/8) was merged into `feature/aaa-interiors-five-region-production` at merge commit `0cf8a786e829e6e3078023ae385bece9cd20dbbc` on 2026-12-26. This is **not** a merge to stable `main`.
 - The integration connects the newer authored five-region interiors, cache/rune puzzle and navigation-floor work with the campaign decision/ending system, region gates, four hero-form presentation/cinematics, facial/gaze/blink and hand/foot IK, rigged enemy/boss actors, NPC/merchant daily routines, branching dialogue, adaptive procedural score, synthesized original SFX and the static-lightmap UV2 import preparation.
