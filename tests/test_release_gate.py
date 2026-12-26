@@ -6,13 +6,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "godot" / "tools"))
 
-from validate_release_gate import REQUIRED_GATES, evaluate_document
+from validate_release_gate import REQUIRED_GATES, REQUIRED_PRIORITY_GROUPS, evaluate_document
 
 
 def valid_manifest():
     return {
         "schema_version": 1,
         "release_ready": True,
+        "production_priority_order": [
+            {
+                "id": group_id,
+                "title_en": f"Priority {index}",
+                "title_ar": f"الأولوية {index}",
+                "gates": list(gates),
+                "acceptance_criteria": ["verified evidence"],
+            }
+            for index, (group_id, gates) in enumerate(REQUIRED_PRIORITY_GROUPS, start=1)
+        ],
         "gates": {
             name: {"passed": True, "evidence": [f"evidence/{name}.md"]}
             for name in REQUIRED_GATES
@@ -32,6 +42,25 @@ class ReleaseGateTests(unittest.TestCase):
         blockers = evaluate_document(document)
         self.assertTrue(any("release_ready" in item for item in blockers))
         self.assertTrue(any("five_complete_regions_and_world_streaming" in item for item in blockers))
+
+    def test_priority_list_must_contain_all_nine_items_in_exact_order(self):
+        document = valid_manifest()
+        document["production_priority_order"].pop()
+        blockers = evaluate_document(document)
+        self.assertTrue(any("production_priority_order" in item for item in blockers))
+
+    def test_priority_gates_must_cover_every_release_gate_exactly_once(self):
+        document = valid_manifest()
+        document["production_priority_order"][0]["gates"].append("complete_audio_and_vfx")
+        blockers = evaluate_document(document)
+        self.assertTrue(any("gate mapping" in item or "coverage mismatch" in item for item in blockers))
+
+    def test_campaign_story_and_final_boss_are_an_independent_release_gate(self):
+        document = valid_manifest()
+        document["gates"]["complete_branching_campaign_and_final_boss"]["passed"] = False
+        document["gates"]["complete_branching_campaign_and_final_boss"]["evidence"] = []
+        blockers = evaluate_document(document)
+        self.assertTrue(any("complete_branching_campaign_and_final_boss" in item for item in blockers))
 
     def test_missing_gate_fails_closed(self):
         document = valid_manifest()
