@@ -2918,7 +2918,20 @@ public partial class TestRunner : Node
             Actors.OriginalActorVisual.TeardownAnimationPlayersStillValidAfterFree == 0,
             "imported_actor_subtrees_and_animation_players_are_destroyed_on_teardown");
 
+        RuntimeObjectPool? runtimePool = GodotObject.IsInstanceValid(RuntimeObjectPool.Instance)
+            ? RuntimeObjectPool.Instance
+            : null;
+        int retainedPoolBeforeShutdown = runtimePool?.RetainedCount ?? 0;
+        int cachedPoolScenesBeforeShutdown = runtimePool?.CachedSceneCount ?? 0;
+        int pooledInstancesReleased = runtimePool?.ClearForShutdown() ?? 0;
+        int impactResourceSetsReleased = CombatImpactFeedback.ClearResourceCache();
         int releasedPbrSets = Editor.EotrProceduralPbrTextureFactory.ClearCachedTextureSets();
+
+        // Let queued pooled nodes and the cached renderer resources drain through
+        // Godot's own render/physics frame boundaries before reporting memory.
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         long managedMemoryBytes = global::System.GC.GetTotalMemory(false);
         GD.Print($"[EOTR][TEST_CLEANUP] queued={fixtures.Length}; " +
             $"actorVisualsReleasedBeforeDeletion={_actorVisualsReleasedBeforeFixtureDeletion}; " +
@@ -2932,8 +2945,11 @@ public partial class TestRunner : Node
             $"boneAttachmentsStillValidAfterFree={Actors.OriginalActorVisual.TeardownBoneAttachmentsStillValidAfterFree}; " +
             $"importedNodesFreed={Actors.OriginalActorVisual.TeardownImportedNodesFreed}; " +
             $"importedNodesStillValidAfterFree={Actors.OriginalActorVisual.TeardownImportedNodesStillValidAfterFree}; " +
-            $"remaining={GetChildCount()}; pbrTextureSetsReleased={releasedPbrSets}; " +
-            $"managedMemory={managedMemoryBytes} bytes.");
+            $"remaining={GetChildCount()}; retainedPoolBeforeShutdown={retainedPoolBeforeShutdown}; " +
+            $"cachedPoolScenesBeforeShutdown={cachedPoolScenesBeforeShutdown}; " +
+            $"pooledInstancesReleased={pooledInstancesReleased}; " +
+            $"impactResourceSetsReleased={impactResourceSetsReleased}; " +
+            $"pbrTextureSetsReleased={releasedPbrSets}; managedMemory={managedMemoryBytes} bytes.");
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
         tree.Quit(_failed == 0 ? 0 : 1);
     }
