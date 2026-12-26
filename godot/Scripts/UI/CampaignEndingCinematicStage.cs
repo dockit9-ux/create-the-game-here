@@ -30,7 +30,15 @@ public partial class CampaignEndingCinematicStage : Control
     private MeshInstance3D? _groundSigil;
     private OmniLight3D? _routeLight;
     private GpuParticles3D? _motes;
+    private PanelContainer? _epiloguePanel;
+    private Label? _epilogueTitle;
+    private Label? _epilogueBody;
+    private Label? _decisionRecap;
+    private Button? _closeButton;
     private double _elapsed;
+    private bool _epilogueRevealed;
+
+    public event Action? CloseRequested;
     private Color _accent = new(.38f, .68f, .95f);
 
     public CampaignEndingRoute Route { get; private set; } = CampaignEndingRoute.Unresolved;
@@ -121,6 +129,88 @@ public partial class CampaignEndingCinematicStage : Control
         {
             audio.BeginCampaignEnding(Route);
         }
+        BuildEpilogueOverlay();
+    }
+
+    private void BuildEpilogueOverlay()
+    {
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        string title = CampaignConsequenceCatalog.GetEndingTitle(Route, english);
+        string body = CampaignConsequenceCatalog.GetEndingBody(Route, english);
+        IReadOnlyList<string> recap = CampaignConsequenceCatalog.GetDecisionRecapLines(
+            QuestService.Instance.StoryChoices, english);
+
+        _epiloguePanel = new PanelContainer
+        {
+            Name = "CampaignEpilogueSummary",
+            Visible = false,
+            Modulate = new Color(1f, 1f, 1f, 0f),
+            MouseFilter = MouseFilterEnum.Stop,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        _epiloguePanel.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
+        _epiloguePanel.OffsetLeft = 28f;
+        _epiloguePanel.OffsetRight = -28f;
+        _epiloguePanel.OffsetTop = -232f;
+        _epiloguePanel.OffsetBottom = -22f;
+        Theme? theme = ResourceLoader.Load<Theme>("res://ui/themes/eotr_mobile_theme.tres");
+        if (theme is not null)
+            _epiloguePanel.Theme = theme;
+        AddChild(_epiloguePanel);
+
+        var content = new VBoxContainer
+        {
+            Name = "EpilogueSummaryContent",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            Theme = theme
+        };
+        _epiloguePanel.AddChild(content);
+
+        _epilogueTitle = new Label
+        {
+            Name = "EpilogueTitle",
+            Text = title,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(0f, 34f),
+            Theme = theme
+        };
+        content.AddChild(_epilogueTitle);
+
+        _epilogueBody = new Label
+        {
+            Name = "EpilogueBody",
+            Text = body,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(0f, 58f),
+            Theme = theme
+        };
+        content.AddChild(_epilogueBody);
+
+        _decisionRecap = new Label
+        {
+            Name = "EpilogueDecisionRecap",
+            Text = recap.Count == 0
+                ? (english ? "No regional decision recap is available." : "لا يتوفر ملخص لقرارات المناطق.")
+                : string.Join("\n", recap.Select(line => "• " + line)),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(0f, 60f),
+            Theme = theme
+        };
+        content.AddChild(_decisionRecap);
+
+        _closeButton = new Button
+        {
+            Name = "EpilogueReturnButton",
+            Text = english ? "Return to the world" : "العودة إلى العالم",
+            CustomMinimumSize = new Vector2(0f, 48f),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            Theme = theme
+        };
+        _closeButton.Pressed += () => CloseRequested?.Invoke();
+        content.AddChild(_closeButton);
     }
 
     private void BuildViewportStage()
@@ -605,6 +695,19 @@ public partial class CampaignEndingCinematicStage : Control
             return;
 
         float t = (float)_elapsed;
+        if (!_epilogueRevealed && t >= 10.5f && _epiloguePanel is not null &&
+            GodotObject.IsInstanceValid(_epiloguePanel))
+        {
+            _epilogueRevealed = true;
+            _epiloguePanel.Visible = true;
+        }
+        if (_epilogueRevealed && _epiloguePanel is not null &&
+            GodotObject.IsInstanceValid(_epiloguePanel))
+        {
+            float alpha = Mathf.Clamp((t - 10.5f) / 1.25f, 0f, 1f);
+            _epiloguePanel.Modulate = new Color(1f, 1f, 1f, alpha);
+        }
+
         float reveal = Mathf.Clamp(t / 8.5f, 0f, 1f);
         float easedReveal = reveal * reveal * (3f - 2f * reveal);
         if (_camera is not null && GodotObject.IsInstanceValid(_camera))
@@ -663,6 +766,11 @@ public partial class CampaignEndingCinematicStage : Control
         _groundSigil = null;
         _routeLight = null;
         _motes = null;
+        _epiloguePanel = null;
+        _epilogueTitle = null;
+        _epilogueBody = null;
+        _decisionRecap = null;
+        _closeButton = null;
         IsStageReady = false;
     }
 
