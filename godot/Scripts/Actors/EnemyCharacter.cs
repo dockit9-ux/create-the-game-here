@@ -109,8 +109,6 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
     private uint _streamCollisionMask;
 
     public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
-    public bool HasFacialExpressionAnimations =>
-        _actorVisual is not null && _actorVisual.HasCompleteFacialPresentation;
     public bool HasPatrolRoute => PatrolWaypoints is not null && PatrolWaypoints.Count >= 2;
 
     public override void _Ready()
@@ -196,9 +194,6 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
 
     protected bool PlayActorAnimation(string clip, bool restart = false, float speed = 1f) =>
         _actorVisual?.Play(clip, restart, speed) ?? false;
-
-    public bool HasAnimatedBoneTrack(string clip, string boneName) =>
-        _actorVisual?.HasAnimatedBoneTrack(clip, boneName) == true;
 
     private void UpdateActorLocomotionAnimation()
     {
@@ -961,6 +956,17 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
 
     public bool IsAlive => !_dead && Health > 0;
 
+    public static Color ResolveDamageNumberColor(bool critical, string formId = "")
+    {
+        if (critical)
+            return new Color(1f, .78f, .20f, 1f);
+        if (string.IsNullOrWhiteSpace(formId))
+            return new Color(.92f, .97f, 1f, 1f);
+
+        HeroPresentationProfile identity = HeroPresentationProfiles.Get(formId);
+        return identity.PrimaryAccent.Lightened(.18f);
+    }
+
     public void ReceiveDamage(DamageInfo damage)
     {
         if (!IsAlive || damage.Amount <= 0) return;
@@ -990,9 +996,9 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
             PixelSize = .009f,
             OutlineSize = 10,
             OutlineModulate = new Color(.008f, .015f, .035f, .96f),
-            Modulate = damage.IsCritical
-                ? new Color(1f, .78f, .20f, 1f)
-                : new Color(.92f, .97f, 1f, 1f)
+            Modulate = ResolveDamageNumberColor(
+                damage.IsCritical,
+                damage.Source is PlayerCharacter attacker ? attacker.ActiveHeroFormId : "")
         };
 
         presentationRoot.AddChild(number);
@@ -1061,19 +1067,5 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
                 IsBoss ? new Color(.36f, .16f, .24f) : new Color(.28f, .42f, .33f),
             Roughness = .74f
         };
-    }
-
-    public override void _ExitTree()
-    {
-        if (_actorVisual is not null && GodotObject.IsInstanceValid(_actorVisual))
-        {
-            _actorVisual.Stop();
-            _actorVisual.ReleaseForSceneTeardown();
-        }
-
-        _actorVisual = null;
-        _navigation = null;
-        _visual = null;
-        Target = null;
     }
 }

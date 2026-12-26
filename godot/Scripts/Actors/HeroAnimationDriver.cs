@@ -38,7 +38,7 @@ public partial class HeroAnimationDriver : Node
     private string _upperLockedState = "";
     private int _upperBodyFilterTrackCount;
     private int _visualDetailPieceCount;
-    private int _armorDetailPieceCount;
+    private int _visualArmorPieceCount;
     private readonly HashSet<string> _upperBodyMatchedBoneNames =
         new(StringComparer.OrdinalIgnoreCase);
     private static readonly string[] RequiredUpperBodyTrackBones =
@@ -60,10 +60,17 @@ public partial class HeroAnimationDriver : Node
     private Node3D? _footTargetsRoot;
     private PlayerCharacter? _ikPlayer;
     private Node3D? _facialLookTarget;
+    private float _facialGazeWeight;
+    private const float FacialGazeResponse = 8.5f;
     private readonly Dictionary<int, Quaternion> _eyeRestRotations = new();
     private readonly Dictionary<int, Quaternion> _eyelidRestRotations = new();
+    private readonly Dictionary<int, Quaternion> _facialExpressionRestRotations = new();
+    private string _activeCinematicFacialExpression = "";
+    private float _cinematicFacialExpressionElapsed;
+    private const float CinematicFacialExpressionDuration = .92f;
     private float _blinkTimer = 3.8f;
     private float _blinkElapsed;
+    private float _blinkDurationSeconds = BlinkDurationSeconds;
     private bool _blinkActive;
     private const float BlinkDurationSeconds = .18f;
     private readonly Dictionary<string, TwoBoneIK3D> _handIkModifiers =
@@ -71,6 +78,23 @@ public partial class HeroAnimationDriver : Node
     private readonly Dictionary<string, Node3D> _handIkTargets =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Node3D> _handIkPoles =
+        new(StringComparer.OrdinalIgnoreCase);
+    // Cache each arm's authored elbow bend from the unmodified imported rig.
+    // Recomputing it from the already-IK-modified elbow creates a feedback loop.
+    private readonly Dictionary<string, Vector3> _handIkRestBendDirections =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, float> _handIkElbowAxisFractions =
+        new(StringComparer.OrdinalIgnoreCase);
+    // Select the pole hemisphere from the first real solver result for this target.
+    // Mirrored/imported arm rigs can use opposite bend hemispheres even when the
+    // hierarchy and bone names are identical.
+    private readonly Dictionary<string, float> _handIkPoleSigns =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, float> _handIkPreviousTargetErrors =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _handIkPoleCalibrationPending =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Callable> _handIkModifierCallbacks =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, MeshInstance3D> _weaponVisuals =
         new(StringComparer.OrdinalIgnoreCase);
@@ -89,6 +113,7 @@ public partial class HeroAnimationDriver : Node
         "single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"
     ];
     private string _activeWeaponVisualStyle = "";
+    private string _activeHeroFormId = "rift_awakening";
 
     private sealed class FootIkChain
     {
@@ -110,6 +135,7 @@ public partial class HeroAnimationDriver : Node
     public int VisibleWeaponVisualCount => _weaponVisuals.Values.Count(mesh =>
         GodotObject.IsInstanceValid(mesh) && mesh.Visible);
     public string ActiveWeaponVisualStyle => _activeWeaponVisualStyle;
+    public string ActiveHeroFormId => _activeHeroFormId;
     public bool HasCompleteWeaponVisualSet =>
         RequiredWeaponVisualStyles.All(_weaponVisuals.ContainsKey);
     public int WeaponTrailCount => _weaponTrails.Count;
@@ -132,6 +158,7 @@ public partial class HeroAnimationDriver : Node
     public bool HasFacialEyeRig =>
         _eyeRestRotations.Count == 2 && _eyelidRestRotations.Count == 2;
     public bool IsBlinking => _blinkActive;
+    public float FacialGazeWeight => _facialGazeWeight;
 
     public bool IsDialoguePresentationActive { get; private set; }
 
@@ -146,7 +173,7 @@ public partial class HeroAnimationDriver : Node
     public bool IsUpperBodyActionActive => _upperActionLocked;
     public int UpperBodyFilterTrackCount => _upperBodyFilterTrackCount;
     public int VisualDetailPieceCount => _visualDetailPieceCount;
-    public int ArmorDetailPieceCount => _armorDetailPieceCount;
+    public int VisualArmorPieceCount => _visualArmorPieceCount;
     public bool HasHairSecondaryMotion =>
         _hairSpringSimulator is not null &&
         GodotObject.IsInstanceValid(_hairSpringSimulator) &&
@@ -212,19 +239,142 @@ public partial class HeroAnimationDriver : Node
         }
     }
 
-    public void BindOriginalHero(Node3D originalModel)
+    public override void _ExitTree()
     {
-        ArgumentNullException.ThrowIfNull(originalModel);
+        // The imported FBX hierarchy is owned by the parent model. Release every
+        // driver-held reference before that hierarchy destroys its Skeleton3D,
+        // AnimationPlayer, skinned meshes, bone attachments and render resources.
+        ReleaseBoundHeroResources();
+    }
 
-        _animationTree?.QueueFree();
+    /// <summary>
+    /// Stops the imported animation graph and clears all driver-owned references to
+    /// the currently bound FBX rig. The parent model remains the sole owner of the
+    /// imported hierarchy and is responsible for freeing its nodes.
+    /// </summary>
+    public void ReleaseBoundHeroResources()
+    {
+        StopWeaponTrails();
+        ReleaseAnimationTree();
+        ReleaseHandIkModifierCallbacks();
+
+        AnimationPlayer? player = _animationPlayer;
+        _animationPlayer = null;
+        if (player is not null && GodotObject.IsInstanceValid(player))
+        {
+            player.Stop();
+            player.ClearQueue();
+            player.ClearCaches();
+
+            // The AnimationPlayer owns imported AnimationLibrary resources.
+            // ClearCaches() only releases animated-node bindings; removing each
+            // library also drops its Animation resources after the AnimationTree
+            // graph has been detached above.
+            int releasedLibraries = 0;
+            foreach (StringName libraryName in player.GetAnimationLibraryList())
+            {
+                if (!player.HasAnimationLibrary(libraryName))
+                    continue;
+                player.RemoveAnimationLibrary(libraryName);
+                releasedLibraries++;
+            }
+            GD.Print(
+                $"[EOTR][HERO_ANIMATION_LIBRARIES_RELEASED] form={_activeHeroFormId}; " +
+                $"libraries={releasedLibraries}; remaining={player.GetAnimationLibraryList().Count}.");
+        }
+
+        _playback = null;
+        _upperPlayback = null;
+        _boundSkeleton = null;
+        _hairSpringSimulator = null;
+        _footPlacementModifier = null;
+        _footTargetsRoot = null;
+        _ikPlayer = null;
+        _facialLookTarget = null;
+
+        _footIkChains.Clear();
+        _upperBodyMatchedBoneNames.Clear();
+        _clipNames.Clear();
+        _available.Clear();
+        _eyeRestRotations.Clear();
+        _eyelidRestRotations.Clear();
+        _facialExpressionRestRotations.Clear();
+        _handIkModifiers.Clear();
+        _handIkTargets.Clear();
+        _handIkPoles.Clear();
+        _handIkRestBendDirections.Clear();
+        _handIkElbowAxisFractions.Clear();
+        _handIkPoleSigns.Clear();
+        _handIkPreviousTargetErrors.Clear();
+        _handIkPoleCalibrationPending.Clear();
+        _handIkModifierCallbacks.Clear();
+        _weaponVisuals.Clear();
+        _weaponTrailAttachments.Clear();
+        _weaponTrails.Clear();
+
+        _activeCinematicFacialExpression = "";
+        _cinematicFacialExpressionElapsed = 0f;
+        _facialGazeWeight = 0f;
+        _blinkActive = false;
+        _blinkElapsed = 0f;
+        _weaponTrailStartDelayRemaining = 0f;
+        _weaponTrailEmitRemaining = 0f;
+        _weaponTrailActiveDuration = 0f;
+        _pendingWeaponTrailStyle = "";
+        _pendingWeaponTrailHeavy = false;
+        _weaponTrailPending = false;
+        _activeWeaponVisualStyle = "";
+        _actionLocked = false;
+        _lockedState = "";
+        _upperActionLocked = false;
+        _upperLockedState = "";
+        _locomotion = "Idle";
+        _blendPosition = Vector2.Zero;
+        IsDialoguePresentationActive = false;
+    }
+
+    private void ReleaseAnimationTree()
+    {
+        AnimationTree? tree = _animationTree;
         _animationTree = null;
         _playback = null;
         _upperPlayback = null;
+
+        if (tree is null || !GodotObject.IsInstanceValid(tree))
+            return;
+
+        tree.Active = false;
+        if (tree.TreeRoot is not null)
+            tree.TreeRoot = null!;
+        if (tree.IsInsideTree() && !tree.IsQueuedForDeletion())
+            tree.QueueFree();
+    }
+
+    private void ReleaseHandIkModifierCallbacks()
+    {
+        foreach ((string side, TwoBoneIK3D modifier) in _handIkModifiers)
+        {
+            if (GodotObject.IsInstanceValid(modifier) &&
+                _handIkModifierCallbacks.TryGetValue(side, out Callable callback) &&
+                modifier.IsConnected(SkeletonModifier3D.SignalName.ModificationProcessed, callback))
+                modifier.Disconnect(SkeletonModifier3D.SignalName.ModificationProcessed, callback);
+        }
+        _handIkModifierCallbacks.Clear();
+    }
+
+    public void BindOriginalHero(Node3D originalModel)
+    {
+        ArgumentNullException.ThrowIfNull(originalModel);
+        _activeHeroFormId = HeroPresentationProfiles.ResolveFormId(originalModel.Name.ToString());
+
+        // A form switch may replace an imported FBX while this driver survives.
+        // Release the old AnimationPlayer and all rig-bound references before binding
+        // the new form so stale animation libraries cannot outlive the previous rig.
+        ReleaseBoundHeroResources();
         _upperActionLocked = false;
         _upperLockedState = "";
         _upperBodyFilterTrackCount = 0;
         _visualDetailPieceCount = 0;
-        _armorDetailPieceCount = 0;
         _upperBodyMatchedBoneNames.Clear();
         _footPlacementModifier = null;
         _footTargetsRoot = null;
@@ -233,14 +383,21 @@ public partial class HeroAnimationDriver : Node
         _ikPlayer = null;
         _footIkChains.Clear();
         _facialLookTarget = null;
+        _facialGazeWeight = 0f;
         _eyeRestRotations.Clear();
         _eyelidRestRotations.Clear();
+        _facialExpressionRestRotations.Clear();
+        _activeCinematicFacialExpression = "";
+        _cinematicFacialExpressionElapsed = 0f;
         _blinkTimer = 3.8f;
         _blinkElapsed = 0f;
+        _blinkDurationSeconds = BlinkDurationSeconds;
         _blinkActive = false;
         _handIkModifiers.Clear();
         _handIkTargets.Clear();
         _handIkPoles.Clear();
+        _handIkRestBendDirections.Clear();
+        _handIkElbowAxisFractions.Clear();
         _weaponVisuals.Clear();
         _weaponTrailAttachments.Clear();
         _weaponTrails.Clear();
@@ -298,10 +455,10 @@ public partial class HeroAnimationDriver : Node
             return;
         }
 
+        _visualArmorPieceCount = 0;
         _visualDetailPieceCount = HeroVisualDetailLayer.Apply(
-            boundSkeleton, originalModel.Name.ToString());
-        _armorDetailPieceCount = HeroVisualDetailLayer.ApplyArmor(
-            boundSkeleton, originalModel.Name.ToString());
+            boundSkeleton, originalModel.Name.ToString(), originalModel,
+            out _visualArmorPieceCount);
         CacheFacialEyeRig();
         SetupFootPlacementIK(originalModel);
         SetupHandPlacementIK(originalModel);
@@ -503,6 +660,20 @@ public partial class HeroAnimationDriver : Node
             text.Contains("blendshape", StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Transformation entry clips are owned by the cinematic timeline, not by
+    /// the imported clip length. They remain locked after the source animation
+    /// reaches its final frame until PlayerCharacter commits the form reveal,
+    /// restores the camera and explicitly releases the action.
+    /// </summary>
+    public static bool IsHeldActionState(string actionName)
+    {
+        if (string.IsNullOrWhiteSpace(actionName))
+            return false;
+        return HeldActionStates.Contains(actionName) ||
+            actionName.StartsWith("Cinematic_Transform_", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool IsFullBodyAction(string actionName)
     {
         if (FullBodyActionStates.Contains(actionName))
@@ -575,6 +746,11 @@ public partial class HeroAnimationDriver : Node
         _handIkModifiers.Clear();
         _handIkTargets.Clear();
         _handIkPoles.Clear();
+        _handIkRestBendDirections.Clear();
+        _handIkElbowAxisFractions.Clear();
+        _handIkPoleSigns.Clear();
+        _handIkPreviousTargetErrors.Clear();
+        _handIkPoleCalibrationPending.Clear();
         if (_boundSkeleton is null)
             return;
 
@@ -605,10 +781,52 @@ public partial class HeroAnimationDriver : Node
             targetRoot.AddChild(target);
             targetRoot.AddChild(pole);
 
+            int rootIndex = _boundSkeleton.FindBone(rootBone);
+            int middleIndex = _boundSkeleton.FindBone(middleBone);
             int endIndex = _boundSkeleton.FindBone(endBone);
+            Transform3D shoulderPose = _boundSkeleton.GlobalTransform *
+                _boundSkeleton.GetBoneGlobalPose(rootIndex);
+            Transform3D elbowPose = _boundSkeleton.GlobalTransform *
+                _boundSkeleton.GetBoneGlobalPose(middleIndex);
             Transform3D handPose = _boundSkeleton.GlobalTransform *
                 _boundSkeleton.GetBoneGlobalPose(endIndex);
             target.GlobalPosition = handPose.Origin;
+
+            Vector3 shoulderToHand = handPose.Origin - shoulderPose.Origin;
+            float armTargetLength = shoulderToHand.Length();
+            Vector3 armAxis = armTargetLength > .001f
+                ? shoulderToHand / armTargetLength
+                : -_boundSkeleton.GlobalBasis.Z.Normalized();
+            float elbowAlongAxis = Mathf.Clamp(
+                (elbowPose.Origin - shoulderPose.Origin).Dot(armAxis),
+                armTargetLength * .20f,
+                armTargetLength * .80f);
+            Vector3 projectedRestElbow =
+                shoulderPose.Origin + armAxis * elbowAlongAxis;
+            Vector3 authoredBend = elbowPose.Origin - projectedRestElbow;
+            if (authoredBend.LengthSquared() < .0004f)
+            {
+                Vector3 fallback = -_boundSkeleton.GlobalBasis.Z;
+                authoredBend = fallback - armAxis * fallback.Dot(armAxis);
+            }
+            if (authoredBend.LengthSquared() < .0004f)
+            {
+                Vector3 fallback = Vector3.Up;
+                authoredBend = fallback - armAxis * fallback.Dot(armAxis);
+            }
+
+            Basis skeletonBasis = _boundSkeleton.GlobalBasis.Orthonormalized();
+            // Godot's TwoBoneIK3D pole plane is mirrored for the imported
+            // left arm. Keep the authored bend vector, but invert only its pole
+            // direction on the left so both arms converge to their targets.
+            float polePolarity = side == "left" ? -1f : 1f;
+            _handIkRestBendDirections[side] =
+                skeletonBasis.Inverse() * authoredBend.Normalized() * polePolarity;
+            _handIkElbowAxisFractions[side] = armTargetLength > .001f
+                ? Mathf.Clamp(elbowAlongAxis / armTargetLength, .20f, .80f)
+                : .5f;
+            _handIkPoleSigns[side] = 1f;
+            _handIkPreviousTargetErrors[side] = float.PositiveInfinity;
 
             var modifier = new TwoBoneIK3D
             {
@@ -629,6 +847,10 @@ public partial class HeroAnimationDriver : Node
             _handIkModifiers.Add(side, modifier);
             _handIkTargets.Add(side, target);
             _handIkPoles.Add(side, pole);
+            Callable calibrationCallback = Callable.From(() => CalibrateHandIkPole(side));
+            _handIkModifierCallbacks.Add(side, calibrationCallback);
+            modifier.Connect(
+                SkeletonModifier3D.SignalName.ModificationProcessed, calibrationCallback);
         }
 
         GD.Print($"[EOTR][IK] Original hero hand placement configured: {_handIkModifiers.Count}/2 arm chains.");
@@ -653,6 +875,12 @@ public partial class HeroAnimationDriver : Node
             if (index >= 0)
                 _eyelidRestRotations[index] = _boundSkeleton.GetBonePoseRotation(index);
         }
+        foreach (string boneName in new[] { "Brow_L", "Brow_R", "Jaw" })
+        {
+            int index = _boundSkeleton.FindBone(boneName);
+            if (index >= 0)
+                _facialExpressionRestRotations[index] = _boundSkeleton.GetBonePoseRotation(index);
+        }
 
         if (!HasFacialEyeRig)
             GD.PushWarning("[EOTR][FACE] Original hero eye-gaze/eyelid rig is incomplete; authored facial clips remain available.");
@@ -667,6 +895,24 @@ public partial class HeroAnimationDriver : Node
                 : null;
     }
 
+    /// <summary>
+    /// Starts a controlled eyelid blink for a dialogue or cinematic beat.
+    /// Automatic idle blinking continues independently.
+    /// </summary>
+    public bool TriggerBlink(float durationSeconds = BlinkDurationSeconds)
+    {
+        if (_boundSkeleton is null ||
+            !GodotObject.IsInstanceValid(_boundSkeleton) ||
+            _eyelidRestRotations.Count != 2 ||
+            !float.IsFinite(durationSeconds))
+            return false;
+
+        _blinkDurationSeconds = Mathf.Clamp(durationSeconds, .08f, .45f);
+        _blinkElapsed = 0f;
+        _blinkActive = true;
+        return true;
+    }
+
     public bool SetHandIkTarget(string side, Vector3 worldPosition, float influence = .32f)
     {
         if (string.IsNullOrWhiteSpace(side) ||
@@ -679,6 +925,29 @@ public partial class HeroAnimationDriver : Node
 
         target.GlobalPosition = worldPosition;
         modifier.Influence = Mathf.Clamp(influence, 0f, .65f);
+        _handIkPoleSigns[side] = 1f;
+
+        float beforeError = float.PositiveInfinity;
+        if (_boundSkeleton is not null && GodotObject.IsInstanceValid(_boundSkeleton))
+        {
+            string handBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
+                ? "LeftHand" : "RightHand";
+            int handIndex = _boundSkeleton.FindBone(handBone);
+            if (handIndex >= 0)
+            {
+                Vector3 handPosition = (_boundSkeleton.GlobalTransform *
+                    _boundSkeleton.GetBoneGlobalPose(handIndex)).Origin;
+                beforeError = handPosition.DistanceTo(worldPosition);
+                CaptureHandIkBendPlane(side, worldPosition);
+                UpdateHandIkPole(side);
+            }
+        }
+
+        _handIkPreviousTargetErrors[side] = beforeError;
+        if (modifier.Influence >= .30f && float.IsFinite(beforeError))
+            _handIkPoleCalibrationPending.Add(side);
+        else
+            _handIkPoleCalibrationPending.Remove(side);
         return true;
     }
 
@@ -701,6 +970,57 @@ public partial class HeroAnimationDriver : Node
             target.GlobalPosition = pose.Origin;
         }
         modifier.Influence = 0f;
+        _handIkPoleCalibrationPending.Remove(side);
+        _handIkPreviousTargetErrors[side] = float.PositiveInfinity;
+        _handIkPoleSigns[side] = 1f;
+    }
+
+    public float GetHandIkPoleSign(string side) =>
+        _handIkPoleSigns.GetValueOrDefault(side, 1f);
+
+    private void CalibrateHandIkPole(string side)
+    {
+        if (!_handIkPoleCalibrationPending.Contains(side) ||
+            _boundSkeleton is null ||
+            !GodotObject.IsInstanceValid(_boundSkeleton) ||
+            !_handIkTargets.TryGetValue(side, out Node3D? target) ||
+            !GodotObject.IsInstanceValid(target))
+            return;
+
+        string handBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
+            ? "LeftHand" : "RightHand";
+        int handIndex = _boundSkeleton.FindBone(handBone);
+        if (handIndex < 0)
+            return;
+
+        Vector3 handPosition = (_boundSkeleton.GlobalTransform *
+            _boundSkeleton.GetBoneGlobalPose(handIndex)).Origin;
+        float afterError = handPosition.DistanceTo(target.GlobalPosition);
+        float beforeError = _handIkPreviousTargetErrors.GetValueOrDefault(
+            side, float.PositiveInfinity);
+        if (!float.IsFinite(beforeError))
+            return;
+
+        bool movedAway = afterError > beforeError + .0015f;
+        if (movedAway)
+        {
+            _handIkPoleSigns[side] = -_handIkPoleSigns.GetValueOrDefault(side, 1f);
+        }
+        else
+        {
+            // The first successful solve is the most reliable articulation sample.
+            // Persist its actual elbow plane so the next physics update cannot snap
+            // the pole back toward an obsolete pre-IK bend vector.
+            CaptureHandIkBendPlane(side, target.GlobalPosition);
+        }
+
+        _handIkPoleCalibrationPending.Remove(side);
+        UpdateHandIkPole(side);
+
+        GD.Print($"[EOTR][IK_POLE] {side}: before={beforeError:F4}, " +
+            $"after={afterError:F4}, movedAway={movedAway}, " +
+            $"capturedSolvedPlane={!movedAway}, " +
+            $"selectedSign={_handIkPoleSigns.GetValueOrDefault(side, 1f):F0}.");
     }
 
     public void SetDialogueMode(bool active)
@@ -720,6 +1040,7 @@ public partial class HeroAnimationDriver : Node
 
         if (active)
         {
+            TriggerBlink();
             PlayAction("Dialogue_Talk", "Talk");
             return;
         }
@@ -767,7 +1088,7 @@ public partial class HeroAnimationDriver : Node
         }
 
         _blinkElapsed += delta;
-        float normalized = Mathf.Clamp(_blinkElapsed / BlinkDurationSeconds, 0f, 1f);
+        float normalized = Mathf.Clamp(_blinkElapsed / Math.Max(.01f, _blinkDurationSeconds), 0f, 1f);
         float closedWeight = normalized < .5f
             ? SmoothBlinkCurve(normalized * 2f)
             : 1f - SmoothBlinkCurve((normalized - .5f) * 2f);
@@ -782,6 +1103,7 @@ public partial class HeroAnimationDriver : Node
         {
             _blinkActive = false;
             _blinkElapsed = 0f;
+            _blinkDurationSeconds = BlinkDurationSeconds;
             _blinkTimer = 3.4f + GD.Randf() * 2.6f;
             foreach ((int boneIndex, Quaternion rest) in _eyelidRestRotations)
                 _boundSkeleton.SetBonePoseRotation(boneIndex, rest);
@@ -797,37 +1119,167 @@ public partial class HeroAnimationDriver : Node
         return PlayAction(expression);
     }
 
-    private void UpdateFacialEyeGaze()
+    /// <summary>
+    /// Applies a short brow/jaw performance over the active body animation.
+    /// It is deliberately independent of the AnimationTree action lock so
+    /// transformation dialogue can emote without interrupting the hero's cinematic pose.
+    /// </summary>
+    public bool ApplyCinematicFacialExpression(string expression)
     {
+        if (!string.Equals(expression, "Facial_Anger", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(expression, "Facial_Surprise", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (_boundSkeleton is null ||
+            !GodotObject.IsInstanceValid(_boundSkeleton) ||
+            _facialExpressionRestRotations.Count != 3)
+            return false;
+
+        _activeCinematicFacialExpression = expression;
+        _cinematicFacialExpressionElapsed = 0f;
+        UpdateCinematicFacialExpression(0f);
+        return true;
+    }
+
+    public void ClearCinematicFacialExpression()
+    {
+        _activeCinematicFacialExpression = "";
+        _cinematicFacialExpressionElapsed = 0f;
         if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
             return;
-        if (_facialLookTarget is null ||
-            !GodotObject.IsInstanceValid(_facialLookTarget) ||
-            !_facialLookTarget.IsInsideTree() ||
-            _eyeRestRotations.Count != 2)
-        {
-            RestoreFacialEyeRestPose();
+        foreach ((int boneIndex, Quaternion rotation) in _facialExpressionRestRotations)
+            _boundSkeleton.SetBonePoseRotation(boneIndex, rotation);
+    }
+
+    public string ActiveCinematicFacialExpression => _activeCinematicFacialExpression;
+    public bool IsCinematicFacialExpressionActive =>
+        !string.IsNullOrEmpty(_activeCinematicFacialExpression);
+
+    private void UpdateCinematicFacialExpression(float delta)
+    {
+        if (string.IsNullOrEmpty(_activeCinematicFacialExpression) ||
+            _boundSkeleton is null ||
+            !GodotObject.IsInstanceValid(_boundSkeleton))
             return;
+
+        _cinematicFacialExpressionElapsed += Math.Max(0f, delta);
+        float fadeIn = Mathf.Clamp(_cinematicFacialExpressionElapsed / .14f, 0f, 1f);
+        float fadeOut = Mathf.Clamp(
+            (CinematicFacialExpressionDuration - _cinematicFacialExpressionElapsed) / .22f,
+            0f, 1f);
+        float weight = SmoothBlinkCurve(Math.Min(fadeIn, fadeOut));
+        bool anger = string.Equals(
+            _activeCinematicFacialExpression, "Facial_Anger", StringComparison.OrdinalIgnoreCase);
+
+        foreach ((int boneIndex, Quaternion rest) in _facialExpressionRestRotations)
+        {
+            string boneName = _boundSkeleton.GetBoneName(boneIndex).ToString();
+            Quaternion offset;
+            if (boneName.StartsWith("Brow_", StringComparison.OrdinalIgnoreCase))
+            {
+                bool left = boneName.EndsWith("_L", StringComparison.OrdinalIgnoreCase);
+                offset = anger
+                    ? new Quaternion(Vector3.Forward, left ? .15f : -.15f) *
+                      new Quaternion(Vector3.Right, .035f)
+                    : new Quaternion(Vector3.Right, -.14f);
+            }
+            else
+            {
+                offset = anger
+                    ? new Quaternion(Vector3.Right, .035f)
+                    : new Quaternion(Vector3.Right, .15f);
+            }
+
+            _boundSkeleton.SetBonePoseRotation(
+                boneIndex, rest.Slerp(rest * offset, weight));
         }
 
-        int headIndex = _boundSkeleton.FindBone("Head");
-        if (headIndex < 0)
+        if (_cinematicFacialExpressionElapsed >= CinematicFacialExpressionDuration)
+            ClearCinematicFacialExpression();
+    }
+
+    private void UpdateFacialEyeGaze(float delta)
+    {
+        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton) ||
+            _eyeRestRotations.Count != 2)
             return;
 
-        Vector3 headOrigin = _boundSkeleton.GetBoneGlobalPose(headIndex).Origin;
-        Vector3 targetInSkeleton = _boundSkeleton.GlobalTransform.AffineInverse() *
-            (_facialLookTarget.GlobalPosition + Vector3.Up * 1.1f);
-        Vector3 direction = (targetInSkeleton - headOrigin).Normalized();
-        if (direction.LengthSquared() < .001f)
-            return;
+        bool hasTarget = _facialLookTarget is not null &&
+            GodotObject.IsInstanceValid(_facialLookTarget) &&
+            _facialLookTarget.IsInsideTree();
+        if (!hasTarget)
+            _facialLookTarget = null;
 
-        float yaw = Mathf.Clamp(Mathf.Atan2(direction.X, -direction.Z), -.34f, .34f);
-        float pitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(direction.Y, -1f, 1f)), -.20f, .20f);
-        Quaternion gaze = new Quaternion(Vector3.Up, yaw) *
-            new Quaternion(Vector3.Right, -pitch);
+        // Blend the gaze in and out; target removal no longer snaps the eyes
+        // directly to the rest pose.
+        float desiredWeight = hasTarget ? 1f : 0f;
+        float response = 1f - MathF.Exp(-FacialGazeResponse * Math.Max(0f, delta));
+        _facialGazeWeight = Mathf.Lerp(_facialGazeWeight, desiredWeight, response);
+        if (_facialGazeWeight < .001f)
+            _facialGazeWeight = 0f;
+
+        Quaternion gaze = Quaternion.Identity;
+        if (hasTarget && _facialLookTarget is not null)
+        {
+            int headIndex = _boundSkeleton.FindBone("Head");
+            if (headIndex >= 0)
+            {
+                Vector3 headOrigin = _boundSkeleton.GetBoneGlobalPose(headIndex).Origin;
+                Vector3 targetInSkeleton = _boundSkeleton.GlobalTransform.AffineInverse() *
+                    (_facialLookTarget.GlobalPosition + Vector3.Up * 1.1f);
+                Vector3 direction = (targetInSkeleton - headOrigin).Normalized();
+                if (direction.LengthSquared() > .001f)
+                {
+                    float yaw = Mathf.Clamp(Mathf.Atan2(direction.X, -direction.Z), -.34f, .34f);
+                    float pitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(direction.Y, -1f, 1f)), -.20f, .20f);
+                    gaze = new Quaternion(Vector3.Up, yaw) *
+                        new Quaternion(Vector3.Right, -pitch);
+                }
+            }
+        }
+
+        float eyeWeight = _facialGazeWeight * .82f;
         foreach ((int boneIndex, Quaternion rest) in _eyeRestRotations)
             _boundSkeleton.SetBonePoseRotation(
-                boneIndex, rest.Slerp(rest * gaze, .82f));
+                boneIndex, rest.Slerp(rest * gaze, eyeWeight));
+    }
+
+    private bool CaptureHandIkBendPlane(string side, Vector3 targetPosition)
+    {
+        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
+            return false;
+
+        string shoulderBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
+            ? "LeftUpperArm" : "RightUpperArm";
+        string elbowBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
+            ? "LeftLowerArm" : "RightLowerArm";
+        int shoulderIndex = _boundSkeleton.FindBone(shoulderBone);
+        int elbowIndex = _boundSkeleton.FindBone(elbowBone);
+        if (shoulderIndex < 0 || elbowIndex < 0)
+            return false;
+
+        Transform3D skeletonTransform = _boundSkeleton.GlobalTransform;
+        Vector3 shoulder = (skeletonTransform *
+            _boundSkeleton.GetBoneGlobalPose(shoulderIndex)).Origin;
+        Vector3 elbow = (skeletonTransform *
+            _boundSkeleton.GetBoneGlobalPose(elbowIndex)).Origin;
+        Vector3 shoulderToTarget = targetPosition - shoulder;
+        float distance = shoulderToTarget.Length();
+        if (distance < .001f)
+            return false;
+
+        Vector3 axis = shoulderToTarget / distance;
+        float elbowAlongAxis = Mathf.Clamp(
+            (elbow - shoulder).Dot(axis), distance * .20f, distance * .80f);
+        Vector3 projectedElbow = shoulder + axis * elbowAlongAxis;
+        Vector3 bend = elbow - projectedElbow;
+        if (bend.LengthSquared() < .0004f)
+            return false;
+
+        Basis skeletonBasis = _boundSkeleton.GlobalBasis.Orthonormalized();
+        _handIkRestBendDirections[side] = skeletonBasis.Inverse() * bend.Normalized();
+        _handIkElbowAxisFractions[side] =
+            Mathf.Clamp(elbowAlongAxis / distance, .20f, .80f);
+        return true;
     }
 
     private void UpdateHandIkPoles()
@@ -835,52 +1287,51 @@ public partial class HeroAnimationDriver : Node
         if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
             return;
 
-        Vector3 fallbackForward = _ikPlayer is not null && GodotObject.IsInstanceValid(_ikPlayer)
-            ? -_ikPlayer.GlobalBasis.Z
-            : -_boundSkeleton.GlobalBasis.Z;
-        foreach ((string side, Node3D pole) in _handIkPoles)
+        foreach (string side in _handIkPoles.Keys.ToArray())
+            UpdateHandIkPole(side);
+    }
+
+    private bool UpdateHandIkPole(string side)
+    {
+        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton) ||
+            !_handIkPoles.TryGetValue(side, out Node3D? pole) ||
+            !GodotObject.IsInstanceValid(pole) ||
+            !_handIkTargets.TryGetValue(side, out Node3D? target) ||
+            !GodotObject.IsInstanceValid(target) ||
+            !_handIkRestBendDirections.TryGetValue(side, out Vector3 localRestBend) ||
+            !_handIkElbowAxisFractions.TryGetValue(side, out float elbowAxisFraction))
+            return false;
+
+        string shoulderBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
+            ? "LeftUpperArm" : "RightUpperArm";
+        int shoulderIndex = _boundSkeleton.FindBone(shoulderBone);
+        if (shoulderIndex < 0)
+            return false;
+
+        Basis skeletonBasis = _boundSkeleton.GlobalBasis.Orthonormalized();
+        Vector3 shoulder = (_boundSkeleton.GlobalTransform *
+            _boundSkeleton.GetBoneGlobalPose(shoulderIndex)).Origin;
+        Vector3 shoulderToTarget = target.GlobalPosition - shoulder;
+        float distance = shoulderToTarget.Length();
+        if (distance < .001f)
+            return false;
+
+        Vector3 axis = shoulderToTarget / distance;
+        Vector3 bendDirection = skeletonBasis * localRestBend;
+        bendDirection -= axis * bendDirection.Dot(axis);
+        if (bendDirection.LengthSquared() < .0004f)
         {
-            if (!GodotObject.IsInstanceValid(pole) ||
-                !_handIkTargets.TryGetValue(side, out Node3D? target) ||
-                !GodotObject.IsInstanceValid(target))
-                continue;
-
-            string upperArmBone = side == "left" ? "LeftUpperArm" : "RightUpperArm";
-            string elbowBone = side == "left" ? "LeftLowerArm" : "RightLowerArm";
-            int shoulderIndex = _boundSkeleton.FindBone(upperArmBone);
-            int elbowIndex = _boundSkeleton.FindBone(elbowBone);
-            if (shoulderIndex < 0 || elbowIndex < 0)
-                continue;
-
-            Vector3 shoulder = (_boundSkeleton.GlobalTransform *
-                _boundSkeleton.GetBoneGlobalPose(shoulderIndex)).Origin;
-            Vector3 elbow = (_boundSkeleton.GlobalTransform *
-                _boundSkeleton.GetBoneGlobalPose(elbowIndex)).Origin;
-            Vector3 shoulderToTarget = target.GlobalPosition - shoulder;
-            float axisLengthSquared = shoulderToTarget.LengthSquared();
-            if (axisLengthSquared < .0001f)
-                continue;
-
-            // Keep the elbow on its authored bend side. A fixed world-forward pole
-            // can flip the circle-intersection solution for a mirrored or rotated
-            // pose, causing the IK solver to swing the hand away from its target.
-            Vector3 axis = shoulderToTarget / Mathf.Sqrt(axisLengthSquared);
-            Vector3 projectedElbow = shoulder +
-                shoulderToTarget * ((elbow - shoulder).Dot(shoulderToTarget) / axisLengthSquared);
-            Vector3 bendDirection = elbow - projectedElbow;
-            if (bendDirection.LengthSquared() < .0004f)
-            {
-                Vector3 forward = fallbackForward;
-                if (forward.LengthSquared() < .0001f)
-                    forward = Vector3.Forward;
-                forward = forward.Normalized();
-                bendDirection = forward - axis * forward.Dot(axis);
-                if (bendDirection.LengthSquared() < .0004f)
-                    bendDirection = Vector3.Up - axis * Vector3.Up.Dot(axis);
-            }
-
-            pole.GlobalPosition = elbow + bendDirection.Normalized() * .30f;
+            Vector3 fallback = skeletonBasis * Vector3.Up;
+            bendDirection = fallback - axis * fallback.Dot(axis);
         }
+        if (bendDirection.LengthSquared() < .0004f)
+            return false;
+
+        float poleSign = _handIkPoleSigns.GetValueOrDefault(side, 1f);
+        pole.GlobalPosition = shoulder +
+            axis * (distance * elbowAxisFraction) +
+            bendDirection.Normalized() * (.30f * poleSign);
+        return true;
     }
 
     private void SetupFootPlacementIK(Node3D originalModel)
@@ -1013,90 +1464,6 @@ public partial class HeroAnimationDriver : Node
         return null;
     }
 
-    public bool StopForSceneTeardown()
-    {
-        SetProcess(false);
-        SetPhysicsProcess(false);
-        StopWeaponTrails();
-
-        bool animationTreeStopped = true;
-        if (_animationTree is not null && GodotObject.IsInstanceValid(_animationTree))
-        {
-            _animationTree.Active = false;
-            _animationTree.ClearCaches();
-            animationTreeStopped = !_animationTree.Active;
-        }
-
-        bool animationPlayerStopped = true;
-        if (_animationPlayer is not null && GodotObject.IsInstanceValid(_animationPlayer))
-        {
-            _animationPlayer.Stop();
-            _animationPlayer.ClearQueue();
-            _animationPlayer.ClearCaches();
-            animationPlayerStopped = !_animationPlayer.IsPlaying();
-        }
-
-        if (_footPlacementModifier is not null &&
-            GodotObject.IsInstanceValid(_footPlacementModifier))
-            _footPlacementModifier.Influence = 0f;
-
-        foreach (TwoBoneIK3D modifier in _handIkModifiers.Values)
-            if (GodotObject.IsInstanceValid(modifier))
-                modifier.Influence = 0f;
-
-        if (_hairSpringSimulator is not null &&
-            GodotObject.IsInstanceValid(_hairSpringSimulator))
-            _hairSpringSimulator.ExternalForce = Vector3.Zero;
-
-        _weaponTrailPending = false;
-        _weaponTrailStartDelayRemaining = 0f;
-        _weaponTrailEmitRemaining = 0f;
-        _weaponTrailActiveDuration = 0f;
-        _pendingWeaponTrailStyle = "";
-        _pendingWeaponTrailHeavy = false;
-        _actionLocked = false;
-        _lockedState = "";
-        _upperActionLocked = false;
-        _upperLockedState = "";
-        _locomotion = "Idle";
-        _blendPosition = Vector2.Zero;
-        IsDialoguePresentationActive = false;
-
-        bool trailsStopped = _weaponTrails.Values.All(trail =>
-            !GodotObject.IsInstanceValid(trail) || !trail.Emitting);
-        return animationTreeStopped && animationPlayerStopped &&
-            trailsStopped && !_weaponTrailPending;
-    }
-
-    public override void _ExitTree()
-    {
-        // This is deliberately idempotent: callers may stop playback before a
-        // streamed scene is detached; normal SceneTree exit still enforces it.
-        StopForSceneTeardown();
-
-        _animationTree = null;
-        _animationPlayer = null;
-        _playback = null;
-        _upperPlayback = null;
-        _boundSkeleton = null;
-        _hairSpringSimulator = null;
-        _footPlacementModifier = null;
-        _footTargetsRoot = null;
-        _ikPlayer = null;
-        _facialLookTarget = null;
-        _footIkChains.Clear();
-        _handIkModifiers.Clear();
-        _handIkTargets.Clear();
-        _handIkPoles.Clear();
-        _weaponVisuals.Clear();
-        _weaponTrailAttachments.Clear();
-        _weaponTrails.Clear();
-        _eyeRestRotations.Clear();
-        _eyelidRestRotations.Clear();
-        _clipNames.Clear();
-        _available.Clear();
-    }
-
     public override void _PhysicsProcess(double delta)
     {
         if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
@@ -1150,8 +1517,9 @@ public partial class HeroAnimationDriver : Node
 
     public override void _Process(double delta)
     {
-        UpdateFacialEyeGaze();
+        UpdateFacialEyeGaze((float)delta);
         UpdateAutomaticBlink((float)delta);
+        UpdateCinematicFacialExpression((float)delta);
         float trailDelta = (float)Math.Max(0d, delta);
         if (_weaponTrailPending)
         {
@@ -1173,7 +1541,7 @@ public partial class HeroAnimationDriver : Node
         if (_actionLocked && _playback is not null &&
             GodotObject.IsInstanceValid(_playback) &&
             !string.IsNullOrEmpty(_lockedState) &&
-            !HeldActionStates.Contains(_lockedState) &&
+            !IsHeldActionState(_lockedState) &&
             _playback.GetCurrentNode().ToString() == _lockedState)
         {
             float length = _playback.GetCurrentLength();
@@ -1190,7 +1558,7 @@ public partial class HeroAnimationDriver : Node
         if (_upperActionLocked && _upperPlayback is not null &&
             GodotObject.IsInstanceValid(_upperPlayback) &&
             !string.IsNullOrEmpty(_upperLockedState) &&
-            !HeldActionStates.Contains(_upperLockedState) &&
+            !IsHeldActionState(_upperLockedState) &&
             _upperPlayback.GetCurrentNode().ToString() == _upperLockedState)
         {
             float length = _upperPlayback.GetCurrentLength();
@@ -1301,6 +1669,9 @@ public partial class HeroAnimationDriver : Node
             _ => new Color(.52f, .9f, 1f, .86f)
         };
 
+    public static Color ResolveWeaponTrailColor(string weaponStyle, string formId) =>
+        HeroPresentationProfiles.ResolveWeaponTrailColor(formId, weaponStyle);
+
     private static Vector3 ResolveWeaponTrailLocalOffset(string weaponStyle, string hand)
     {
         bool left = string.Equals(hand, "LeftHand", StringComparison.OrdinalIgnoreCase);
@@ -1350,7 +1721,7 @@ public partial class HeroAnimationDriver : Node
             "spear" => heavy ? .13f : .095f,
             _ => heavy ? .15f : .11f
         };
-        Color color = ResolveWeaponTrailColor(style);
+        Color color = ResolveWeaponTrailColor(style, _activeHeroFormId);
 
         foreach ((string hand, Trail3D trail) in _weaponTrails)
         {

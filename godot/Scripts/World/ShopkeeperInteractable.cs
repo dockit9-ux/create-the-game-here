@@ -19,22 +19,18 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
 
     private OriginalActorVisual? _visual;
     private bool _talking;
-    private string _ambientRoutineClip = "Idle";
     private uint _streamCollisionLayer;
     private uint _streamCollisionMask;
 
     public bool HasOriginalActorVisual => _visual?.IsLoaded == true;
-    public bool HasFacialDialogueAnimations =>
-        _visual is not null &&
-        _visual.HasCompleteFacialPresentation &&
-        _visual.HasClip("Talk");
-    public string AmbientRoutineClip => _ambientRoutineClip;
-    public bool HasActiveAmbientRoutineClip =>
-        _visual is not null && _visual.HasClip(_ambientRoutineClip);
+    public bool IsAmbientRoutinePaused =>
+        _talking || GetTree().Paused ||
+        (ShopService.Instance is not null && GodotObject.IsInstanceValid(ShopService.Instance) && ShopService.Instance.IsOpen) ||
+        (CraftingService.Instance is not null && GodotObject.IsInstanceValid(CraftingService.Instance) && CraftingService.Instance.IsOpen);
     public bool HasCompleteShopAnimationLibrary => _visual is not null &&
-        _visual.HasClip("Idle") && _visual.HasClip("Talk") &&
-        _visual.HasClip("Trade") && _visual.HasClip("Present_Goods") &&
-        _visual.HasClip("Restock");
+        _visual.HasClip("Idle") && _visual.HasClip("Walk") &&
+        _visual.HasClip("Talk") && _visual.HasClip("Trade") &&
+        _visual.HasClip("Present_Goods") && _visual.HasClip("Restock");
 
     public override void _Ready()
     {
@@ -65,7 +61,7 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             ? ProcessModeEnum.Always
             : ProcessModeEnum.Disabled;
         // Inherit the merchant state so distant AnimationPlayers stop ticking.
-        _visual?.SetAlwaysProcess(false);
+        _visual?.SetAlwaysProcess(_talking);
     }
 
     public bool AttachOriginalVisual()
@@ -90,8 +86,8 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
         }
 
         visual.SetAlwaysProcess(true);
+        visual.Play("Idle", restart: true);
         _visual = visual;
-        SetAmbientRoutineClip("Idle", restart: true);
         return true;
     }
 
@@ -126,6 +122,18 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             : $"تسوّق لدى {name} • {role}{favour}";
     }
 
+    public bool SetAmbientRoutineAnimation(string requestedClip)
+    {
+        if (IsAmbientRoutinePaused || _visual is null || !GodotObject.IsInstanceValid(_visual))
+            return false;
+
+        string clip = !string.IsNullOrWhiteSpace(requestedClip) && _visual.HasClip(requestedClip)
+            ? requestedClip
+            : "Idle";
+        _visual.SetTalking(clip is "Talk" or "Trade" or "Present_Goods");
+        return _visual.Play(clip);
+    }
+
     public bool Interact(PlayerCharacter interactor)
     {
         if (!CanInteract(interactor))
@@ -136,97 +144,22 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             return false;
 
         _talking = true;
-        SetAmbientRoutineClip("Trade", restart: true);
+        _visual?.SetAlwaysProcess(true);
+        _visual?.SetTalking(true);
+        _visual?.SetFacialExpression("Facial_Surprise", .72f);
+        _visual?.Play("Trade", restart: true);
         return true;
-    }
-
-    private bool IsActiveRegion
-    {
-        get
-        {
-            if (GetParent() is not WorldBuilder builder ||
-                WorldService.Instance is null ||
-                !GodotObject.IsInstanceValid(WorldService.Instance))
-                return true;
-
-            return GameCatalog.NormalizeRegionId(builder.ActiveRegionId) ==
-                GameCatalog.NormalizeRegionId(WorldService.Instance.CurrentRegion.Id);
-        }
-    }
-
-    private void SetAmbientRoutineClip(string clip, bool restart = false)
-    {
-        if (_visual is null || !GodotObject.IsInstanceValid(_visual) ||
-            !_visual.IsLoaded || !_visual.HasClip(clip))
-            return;
-
-        if (!restart && string.Equals(
-                _ambientRoutineClip, clip, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(_visual.CurrentClip, clip, StringComparison.OrdinalIgnoreCase))
-            return;
-
-        _ambientRoutineClip = clip;
-        _visual.Play(clip, restart);
-    }
-
-    private string ResolveDailyRoutineClip(float hour)
-    {
-        if (!float.IsFinite(hour))
-            hour = 9f;
-        hour = ((hour % 24f) + 24f) % 24f;
-        if (hour >= 20f || hour < 6f)
-            return "Idle";
-
-        return RoleId.Trim().ToLowerInvariant() switch
-        {
-            "blacksmith" => hour < 8f ? "Restock" :
-                hour < 12f ? "Work" :
-                hour < 14f ? "Present_Goods" :
-                hour < 17f ? "Work" : "Present_Goods",
-            "herbalist" => hour < 8f ? "Restock" :
-                hour < 12f ? "Work" :
-                hour < 15f ? "Present_Goods" :
-                hour < 18f ? "Restock" : "Idle",
-            "trader" => hour < 9f ? "Present_Goods" :
-                hour < 12f ? "Idle" :
-                hour < 15f ? "Restock" : "Present_Goods",
-            _ => hour < 8f ? "Restock" :
-                hour < 12f ? "Work" :
-                hour < 16f ? "Present_Goods" : "Idle"
-        };
     }
 
     public override void _Process(double delta)
     {
-        if (_talking)
+        if (_talking && !ShopService.Instance.IsOpen)
         {
-            if (ShopService.Instance.IsOpen)
-            {
-                SetAmbientRoutineClip("Trade");
-                return;
-            }
-
             _talking = false;
-            SetAmbientRoutineClip("Idle", restart: true);
-            return;
+            _visual?.SetTalking(false);
+            _visual?.ClearFacialExpression();
+            _visual?.Play("Idle", restart: true);
+            _visual?.SetAlwaysProcess(false);
         }
-
-        if (GetTree().Paused || delta <= 0 || !IsActiveRegion ||
-            _visual is null || !GodotObject.IsInstanceValid(_visual) || !_visual.IsLoaded)
-            return;
-
-        float hour = WorldService.Instance is not null &&
-            GodotObject.IsInstanceValid(WorldService.Instance)
-            ? WorldService.Instance.WorldTimeHours
-            : 9f;
-        SetAmbientRoutineClip(ResolveDailyRoutineClip(hour));
-    }
-
-    public override void _ExitTree()
-    {
-        _talking = false;
-        _visual?.Stop();
-        _visual?.ReleaseForSceneTeardown();
-        _visual = null;
     }
 }

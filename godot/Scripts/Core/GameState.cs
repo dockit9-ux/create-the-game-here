@@ -57,9 +57,9 @@ public partial class GameState : Node
         get => _maxEnergy;
         set
         {
-            if (!IsFinite(value) || value < 1f) return;
+            if (!IsFinite(value)) return;
             float ratio = _maxEnergy > 0f ? _energy / _maxEnergy : 1f;
-            _maxEnergy = value;
+            _maxEnergy = Math.Max(1f, value);
             _energy = Math.Clamp(ratio * _maxEnergy, 0f, _maxEnergy);
         }
     }
@@ -79,9 +79,9 @@ public partial class GameState : Node
         get => _maxStamina;
         set
         {
-            if (!IsFinite(value) || value < 1f) return;
+            if (!IsFinite(value)) return;
             float ratio = _maxStamina > 0f ? _stamina / _maxStamina : 1f;
-            _maxStamina = value;
+            _maxStamina = Math.Max(1f, value);
             _stamina = Math.Clamp(ratio * _maxStamina, 0f, _maxStamina);
         }
     }
@@ -167,11 +167,17 @@ public partial class GameState : Node
 
         if (_staminaRegenDelay > 0)
             _staminaRegenDelay = Math.Max(0, _staminaRegenDelay - delta);
-        else if (Stamina < MaxStamina)
+        else if (_stamina < _maxStamina)
         {
-            Stamina = Math.Min(MaxStamina, Stamina +
-                StaminaRegenerationRate * ProgressionStaminaRegenerationMultiplier * (float)delta);
-            EmitSignal(SignalName.StateChanged);
+            float regenerationMultiplier = ProgressionStaminaRegenerationMultiplier;
+            if (!IsFinite(regenerationMultiplier) || regenerationMultiplier < 0f)
+                regenerationMultiplier = 1f;
+
+            float previous = _stamina;
+            _stamina = Math.Min(_maxStamina, _stamina +
+                StaminaRegenerationRate * regenerationMultiplier * (float)delta);
+            if (!Mathf.IsEqualApprox(previous, _stamina))
+                EmitSignal(SignalName.StateChanged);
         }
     }
 
@@ -222,15 +228,31 @@ public partial class GameState : Node
     public bool SpendEnergy(float amount)
     {
         if (!CanSpendEnergy(amount)) return false;
-        if (amount <= 0f) return true;
+        if (amount <= 0f)
+        {
+            // Unity EnergyResource.TrySpend(0) succeeds and still raises ValueChanged.
+            EmitSignal(SignalName.StateChanged);
+            return true;
+        }
         float adjustedCost = amount * ProgressionEnergyCostMultiplier;
         Energy -= adjustedCost;
         EmitSignal(SignalName.StateChanged);
         return true;
     }
 
-    public void SetMaximumEnergy(float value) => MaxEnergy = value;
-    public void SetCurrentEnergy(float value) => Energy = value;
+    public void SetMaximumEnergy(float value)
+    {
+        if (!IsFinite(value)) return;
+        MaxEnergy = Math.Max(1f, value);
+        EmitSignal(SignalName.StateChanged);
+    }
+
+    public void SetCurrentEnergy(float value)
+    {
+        if (!IsFinite(value)) return;
+        Energy = value;
+        EmitSignal(SignalName.StateChanged);
+    }
 
     public void RestoreEnergy(float amount)
     {
@@ -262,13 +284,28 @@ public partial class GameState : Node
         return true;
     }
 
-    public void SetMaximumStamina(float value) => MaxStamina = value;
+    public void SetMaximumStamina(float value)
+    {
+        if (!IsFinite(value)) return;
+        MaxStamina = Math.Max(1f, value);
+        EmitSignal(SignalName.StateChanged);
+    }
 
     public void SetCurrentStamina(float value)
     {
         if (!IsFinite(value)) return;
         Stamina = value;
         EmitSignal(SignalName.StateChanged);
+    }
+
+    public void RestoreStamina(float amount)
+    {
+        if (!IsFinite(amount) || amount <= 0f) return;
+        float previous = _stamina;
+        _stamina = Math.Min(_maxStamina, _stamina + amount);
+        if (!Mathf.IsEqualApprox(previous, _stamina))
+            EmitSignal(SignalName.StateChanged);
+        // Like Unity StaminaResource.Restore, this does not restart the spend deadline.
     }
 
     public void RecalculateResourceMaximums()
