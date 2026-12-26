@@ -165,7 +165,7 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("EOTR_REQUIRE_BAKED_LIGHTMAPS=1", workflow)
         self.assertIn('test "$VERIFIED" -eq 69', workflow)
         self.assertIn("git add godot/scenes/generated/regions", workflow)
-        self.assertIn("no APK", workflow.lower())
+        self.assertIn("without an apk export", workflow.lower())
 
     def test_static_environment_filter_excludes_characters_and_collision_only_meshes(self):
         with tempfile.TemporaryDirectory() as directory:
