@@ -30,8 +30,9 @@ class HeroDialoguePresentationTests(unittest.TestCase):
             '"Dialogue_Talk"', '"Facial_Blink"', '"Facial_Anger"', '"Facial_Surprise"'
         ):
             self.assertIn("add_action(rig, " + clip, self.blender)
-        self.assertIn("for form_name, object_name, base_color, aura_color, metal_color, style in FORM_SPECS",
-                      self.blender)
+        self.assertIn("for spec in FORM_SPECS", self.blender)
+        self.assertIn("form_name, object_name, base_color, aura_color, metal_color, style = spec", self.blender)
+        self.assertIn("append_hero_asset(manifest, output, hero_dir, spec, \"skinned-character\")", self.blender)
 
     def test_facial_animation_tracks_are_included_in_animation_tree_filter(self):
         self.assertIn("IsFacialAnimationTrack(trackText)", self.driver)
