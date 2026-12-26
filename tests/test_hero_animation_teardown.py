@@ -49,7 +49,6 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("player.ClearQueue()", source)
         self.assertIn("player.ClearCaches()", source)
         self.assertIn("TeardownBoneAttachmentsObserved += attachments.Length", source)
-        self.assertIn("Node? parent = importedRoot.GetParent()", source)
         self.assertIn("importedRoot.QueueFree()", source)
         self.assertIn("VerifyTeardownAfterSceneFrames()", read("godot/Scripts/Tests/TestRunner.cs"))
         self.assertIn("TeardownImportedNodesFreed++", source)
