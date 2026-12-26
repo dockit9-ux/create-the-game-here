@@ -167,6 +167,30 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("git add godot/scenes/generated/regions", workflow)
         self.assertIn("without an apk export", workflow.lower())
 
+    def test_vram_compressed_pbr_images_are_decompressed_before_imagetexture_creation(self):
+        factory = (ROOT / "godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs").read_text(encoding="utf-8")
+        self.assertIn("private static void DecompressForImageTexture(Image image, string label)", factory)
+        self.assertIn("Error error = image.Decompress()", factory)
+        self.assertIn("image.IsCompressed()", factory)
+        self.assertLess(factory.index("DecompressForImageTexture(albedoImage"), factory.index("ImageTexture.CreateFromImage(albedoImage)"))
+        self.assertLess(factory.index("DecompressForImageTexture(normalImage"), factory.index("ImageTexture.CreateFromImage(normalImage)"))
+        self.assertLess(factory.index("DecompressForImageTexture(ormImage"), factory.index("ImageTexture.CreateFromImage(ormImage)"))
+
+    def test_three_campaign_decision_routes_are_played_and_save_roundtripped(self):
+        runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
+        helper_start = runner.index("private bool TestCampaignDecisionRoundtrip()")
+        helper_end = runner.index("private static bool TestPersistedBakedLightmapData(", helper_start)
+        helper = runner[helper_start:helper_end]
+        self.assertIn('("restoration", index => NarrativeChoiceCatalog.Choices[index].First.Id)', helper)
+        self.assertIn('("balance", index => index < 3', helper)
+        self.assertIn('("containment", index => NarrativeChoiceCatalog.Choices[index].Second.Id)', helper)
+        self.assertIn("TryRecordStoryChoice", helper)
+        self.assertIn("HasAllCompletedCampaignDecisions", helper)
+        self.assertIn("CampaignConsequenceCatalog.Resolve", helper)
+        self.assertIn("QuestService.Instance.Restore(persistedQuests)", helper)
+        self.assertIn("WorldService.Instance.Restore(persistedWorld)", helper)
+        self.assertIn("CampaignEndingUnlocked", helper)
+
     def test_static_environment_filter_excludes_characters_and_collision_only_meshes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
