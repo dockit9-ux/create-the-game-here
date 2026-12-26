@@ -1161,8 +1161,8 @@ public partial class TestRunner : Node
             portalFrameCollision is not null &&
             (portalFrameCollision.CollisionLayer & 1u) != 0 &&
             portalFrameColliderCount >= 3 &&
-            GD.Load<PackedScene>(RegionalStoryGateComposer.FrameAssetPath) is not null &&
-            GD.Load<PackedScene>(RegionalStoryGateComposer.LeafAssetPath) is not null;
+            HasPackedSceneAsset(RegionalStoryGateComposer.FrameAssetPath) &&
+            HasPackedSceneAsset(RegionalStoryGateComposer.LeafAssetPath);
         bool vaultStartsSealed = vaultGate is not null &&
             vaultGate.Identifier == vaultSealDoorId &&
             vaultGate.RequiredKeyItemId == "item.vault_seal_key" &&
@@ -3157,7 +3157,7 @@ public partial class TestRunner : Node
         if (packed is null || !packed.CanInstantiate())
             return false;
 
-        Actors.PlayerCharacter? player = packed.Instantiate<Actors.PlayerCharacter>();
+        Actors.PlayerCharacter? player = InstantiateAndRelease<Actors.PlayerCharacter>(packed);
         if (player is null)
             return false;
 
@@ -3454,7 +3454,7 @@ public partial class TestRunner : Node
         if (packed is null)
             return false;
 
-        Node? instance = packed.Instantiate();
+        Node? instance = InstantiateAndRelease(packed);
         if (instance is not Node3D hall)
         {
             if (instance is not null) QueueFreeTestFixture(instance);
@@ -3830,7 +3830,7 @@ public partial class TestRunner : Node
             return false;
         }
 
-        Node model = packed.Instantiate();
+        Node model = InstantiateAndRelease(packed);
         try
         {
             List<Skeleton3D> skeletons = FindDescendants<Skeleton3D>(model).ToList();
@@ -4483,7 +4483,7 @@ public partial class TestRunner : Node
             return false;
         }
 
-        Node instance = packed.Instantiate();
+        Node instance = InstantiateAndRelease(packed);
         try
         {
             bool hasActor = instance is Actors.PlayerCharacter;
@@ -4507,7 +4507,7 @@ public partial class TestRunner : Node
         if (packed is null)
             return false;
 
-        Node model = packed.Instantiate();
+        Node model = InstantiateAndRelease(packed);
         try
         {
             MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(model).ToArray();
@@ -4571,7 +4571,7 @@ public partial class TestRunner : Node
                 continue;
             }
 
-            SceneState sceneState = packed.GetState();
+            SceneState sceneState = GetSceneStateAndRelease(packed);
             int staticBodies = 0;
             int collisionShapes = 0;
             for (int index = 0; index < sceneState.GetNodeCount(); index++)
@@ -4583,7 +4583,7 @@ public partial class TestRunner : Node
                     collisionShapes++;
             }
 
-            Node root = packed.Instantiate();
+            Node root = InstantiateAndRelease(packed);
             try
             {
                 int components = root.HasMeta("eotr_region_architecture_collision_components")
@@ -4623,7 +4623,7 @@ public partial class TestRunner : Node
             return false;
         }
 
-        Node root = packed.Instantiate();
+        Node root = InstantiateAndRelease(packed);
         try
         {
             int architectureComponents = root.HasMeta(
@@ -4657,7 +4657,7 @@ public partial class TestRunner : Node
         if (packed is null || !packed.CanInstantiate())
             return false;
 
-        Node instance = packed.Instantiate();
+        Node instance = InstantiateAndRelease(packed);
         try
         {
             LightmapGI[] lightmaps = FindDescendants<LightmapGI>(instance).ToArray();
@@ -4797,7 +4797,7 @@ public partial class TestRunner : Node
             return false;
         }
 
-        Node root = packed.Instantiate();
+        Node root = InstantiateAndRelease(packed);
         try
         {
             MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(root)
@@ -4968,7 +4968,7 @@ public partial class TestRunner : Node
             return false;
         }
 
-        Node model = packed.Instantiate();
+        Node model = InstantiateAndRelease(packed);
         try
         {
             int meshCount = FindDescendants<MeshInstance3D>(model).Count();
@@ -5213,7 +5213,7 @@ public partial class TestRunner : Node
             return false;
         }
 
-        SceneState state = packed.GetState();
+        SceneState state = GetSceneStateAndRelease(packed);
         int nodeCount = state.GetNodeCount();
         GD.Print($"[EOTR][DERIVED_HERO] {resourcePath}: packedNodes={nodeCount}");
         return nodeCount >= 2;
@@ -5232,7 +5232,7 @@ public partial class TestRunner : Node
         // Near-field LOD0 is deliberately split into 16 streamed PackedScenes per
         // expanded region. The resident region root must therefore contain only
         // HLOD1/HLOD2 plus the authored terrain collision, not the old monolithic LOD0.
-        SceneState state = packed.GetState();
+        SceneState state = GetSceneStateAndRelease(packed);
         int geometryCount = 0;
         int staticBodyCount = 0;
         int collisionShapeCount = 0;
@@ -5282,6 +5282,57 @@ public partial class TestRunner : Node
         return geometryCount >= (streamedLod0Expected ? 3 : 4) &&
             staticBodyCount > 0 && collisionShapeCount > 0 &&
             lod0Accepted && lod1 && lod2;
+    }
+
+    private static Node InstantiateAndRelease(PackedScene packed)
+    {
+        try
+        {
+            return packed.Instantiate();
+        }
+        finally
+        {
+            packed.Dispose();
+        }
+    }
+
+    private static T? InstantiateAndRelease<T>(PackedScene packed) where T : Node
+    {
+        try
+        {
+            return packed.Instantiate<T>();
+        }
+        finally
+        {
+            packed.Dispose();
+        }
+    }
+
+    private static SceneState GetSceneStateAndRelease(PackedScene packed)
+    {
+        try
+        {
+            return packed.GetState();
+        }
+        finally
+        {
+            packed.Dispose();
+        }
+    }
+
+    private static bool HasPackedSceneAsset(string path)
+    {
+        PackedScene? packed = GD.Load<PackedScene>(path);
+        if (packed is null)
+            return false;
+        try
+        {
+            return packed.CanInstantiate();
+        }
+        finally
+        {
+            packed.Dispose();
+        }
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
