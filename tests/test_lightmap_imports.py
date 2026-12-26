@@ -179,7 +179,7 @@ class LightmapImportProfileTests(unittest.TestCase):
     def test_three_campaign_decision_routes_are_played_and_save_roundtripped(self):
         runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
         helper_start = runner.index("private bool TestCampaignDecisionRoundtrip()")
-        helper_end = runner.index("private static bool TestPersistedBakedLightmapData(", helper_start)
+        helper_end = runner.index("private bool TestStaticLightmapReadiness(", helper_start)
         helper = runner[helper_start:helper_end]
         self.assertIn('("restoration", index => NarrativeChoiceCatalog.Choices[index].First.Id)', helper)
         self.assertIn('("balance", index => index < 3', helper)
