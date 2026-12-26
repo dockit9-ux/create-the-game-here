@@ -849,6 +849,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             collisionRoot.Visible = false;
             SetOwnerRecursively(collisionRoot, root);
 
+            AddSettlementLightmapGi(root);
             string destination = GeneratedRegionsFolder + "EOTR_VerdantReach_Art.tscn";
             return SaveDerivedScene(root, destination);
         }
@@ -918,6 +919,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             collisionRoot.Visible = false;
             SetOwnerRecursively(collisionRoot, root);
 
+            AddSettlementLightmapGi(root);
             string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_AAA_Art.tscn";
             bool saved = SaveDerivedScene(root, destination);
             if (saved)
@@ -964,6 +966,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     chunk.Name = stem;
                     ApplyLodRange(chunk, 0f, 42f);
                     RemoveEmbeddedTerrainCollisionMeshes(chunk);
+                    AddSettlementLightmapGi(chunk);
                     SetOwnerRecursively(chunk, chunk);
                     string destination = folder + stem + ".tscn";
                     if (!SaveDerivedScene(chunk, destination))
@@ -1126,6 +1129,30 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         }
 
         return configured;
+    }
+
+    private static LightmapGI AddSettlementLightmapGi(Node3D root)
+    {
+        LightmapGI? existing = root.GetNodeOrNull<LightmapGI>("SettlementLightmapGI");
+        if (existing is not null)
+            return existing;
+
+        // Keep each independently loaded region/chunk self-contained: streamed
+        // LOD0 PackedScenes must carry their own baked data rather than depend on
+        // a LightmapGI node in a parent region scene that is not their parent.
+        // No LightmapGIData placeholder is attached here; Godot creates it only
+        // after a successful GPU editor bake.
+        var lightmap = new LightmapGI
+        {
+            Name = "SettlementLightmapGI",
+            Directional = true,
+            TexelScale = 1f,
+            Bounces = 2,
+            UseDenoiser = true
+        };
+        root.AddChild(lightmap);
+        lightmap.Owner = root;
+        return lightmap;
     }
 
     private static bool SaveDerivedScene(Node3D root, string path)
