@@ -144,6 +144,17 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("impactResourceSetsReleased={impactResourceSetsReleased}", runner)
         self.assertIn("EotrProceduralPbrTextureFactory.ClearCachedTextureSets()", runner)
 
+    def test_region_population_disposes_enemy_and_boss_controller_templates(self):
+        composer = read("godot/Scripts/World/RegionPopulationComposer.cs")
+        self.assertIn("PackedScene? enemyTemplate = ResourceLoader.Load<PackedScene>", composer)
+        self.assertIn("PackedScene? bossTemplate = ResourceLoader.Load<PackedScene>", composer)
+        self.assertIn("enemyTemplate?.Dispose()", composer)
+        self.assertIn("bossTemplate?.Dispose()", composer)
+        self.assertIn("finally", composer)
+        self.assertIn("enemyTemplate.Dispose()", composer)
+        self.assertIn("bossTemplate.Dispose()", composer)
+        self.assertLess(composer.index("try\n        {\n        var created"), composer.index("finally\n        {\n            // These controller scenes"))
+
     def test_test_runner_releases_all_temporary_packed_scene_wrappers(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         helper_start = runner.index("private static Node InstantiateAndRelease(PackedScene packed)")
