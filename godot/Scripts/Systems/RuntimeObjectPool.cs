@@ -358,6 +358,87 @@ public partial class RuntimeObjectPool : Node
         }
     }
 
+    /// <summary>
+    /// Removes a pool created for a short-lived test or scene lifetime. The key
+    /// must have no active lease; retained instances are queued for deletion and
+    /// the cached PackedScene wrapper is released immediately.
+    /// </summary>
+    public bool ForgetPoolKey(string poolKey)
+    {
+        if (string.IsNullOrWhiteSpace(poolKey))
+            return false;
+
+        bool hasActiveLease = _activeInstances.Any(id =>
+            _sceneKeyByInstance.TryGetValue(id, out string? key) &&
+            string.Equals(key, poolKey, StringComparison.Ordinal));
+        if (hasActiveLease)
+            return false;
+
+        int released = 0;
+        if (_available.TryGetValue(poolKey, out Queue<Node>? queue))
+        {
+            while (queue.Count > 0)
+            {
+                Node instance = queue.Dequeue();
+                if (!GodotObject.IsInstanceValid(instance))
+                    continue;
+                ForgetInstance(instance);
+                if (instance.IsInsideTree())
+                    instance.QueueFree();
+                else
+                    instance.Free();
+                released++;
+            }
+            _available.Remove(poolKey);
+        }
+
+        if (_scenes.Remove(poolKey, out PackedScene? scene) &&
+            GodotObject.IsInstanceValid(scene))
+            scene.Dispose();
+
+        GD.Print($"[EOTR][POOL_CLEANUP] key={poolKey}; retainedInstancesReleased={released}.");
+        return true;
+    }
+
+    /// <summary>
+    /// Drops all retained instances and PackedScene wrappers at an application
+    /// boundary. Active nodes remain owned by their scene parents and are released
+    /// by normal SceneTree teardown; the pool no longer holds managed references.
+    /// </summary>
+    public int ClearForShutdown()
+    {
+        int releasedInstances = 0;
+        foreach (Queue<Node> queue in _available.Values)
+        {
+            while (queue.Count > 0)
+            {
+                Node instance = queue.Dequeue();
+                if (!GodotObject.IsInstanceValid(instance))
+                    continue;
+                ForgetInstance(instance);
+                if (instance.IsInsideTree())
+                    instance.QueueFree();
+                else
+                    instance.Free();
+                releasedInstances++;
+            }
+        }
+
+        foreach (PackedScene scene in _scenes.Values)
+            if (GodotObject.IsInstanceValid(scene))
+                scene.Dispose();
+
+        _available.Clear();
+        _scenes.Clear();
+        _sceneKeyByInstance.Clear();
+        _leaseByInstance.Clear();
+        _snapshots.Clear();
+        _storedInstances.Clear();
+        _activeInstances.Clear();
+        GD.Print($"[EOTR][POOL_CLEANUP] shutdown retainedInstancesReleased={releasedInstances}.");
+        return releasedInstances;
+    }
+
     private void ForgetInstance(Node instance)
     {
         ulong id = instance.GetInstanceId();
@@ -370,6 +451,7 @@ public partial class RuntimeObjectPool : Node
 
     public override void _ExitTree()
     {
+        ClearForShutdown();
         if (Instance == this) Instance = null!;
     }
 
