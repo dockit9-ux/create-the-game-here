@@ -16,6 +16,15 @@ Updated: 2026-12-26. Active production branch: `feature/aaa-interiors-five-regio
 - `Documentation/GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`. No release gate has been changed to passed merely because source tests are green.
 
 
+## Owner-required nine-point final production lock — 2026-12-26
+
+The exact nine priorities from the owner's checklist are now a machine-validated production order in `Documentation/GODOT_RELEASE_ACCEPTANCE.json`, with detailed acceptance criteria in `Documentation/FINAL_PRODUCTION_NINE_POINT_LOCK.md`. They map all release gates exactly once, and a separate `complete_branching_campaign_and_final_boss` gate prevents the campaign finale from being hidden inside a generic quest gate.
+
+Production focus is the large work in this order: (1) final hero/enemy/boss art, (2) real baked lighting/reflections/visual approval, (3) combat/animation/IK/four cinematics, (4) original audio/music/voices/VFX, (5) five-region settlements/interiors/secrets/interactions, (6) complete branching campaign/final boss, (7) Arabic/English UI and phone controls, (8) behavioral Unity-to-Godot parity, and (9) a full start-to-finish playthrough.
+
+Non-blocking cleanup and small refactors must not displace these production priorities. A fix may interrupt only when it directly blocks the active production work or its verification. CI/import/file counts never mark an artistic, gameplay, audio, lighting or device gate complete. The release gate validator now fails closed when a priority is missing, reordered, mapped incorrectly, duplicated or left without explicit acceptance criteria. All unaccepted gates remain false and APK export remains locked.
+
+
 ## Verified CI evidence
 
 | Gate | Latest evidence | Status |
