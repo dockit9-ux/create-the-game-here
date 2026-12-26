@@ -1204,7 +1204,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private static void WriteLightmapFingerprintSidecar(string scenePath, string fingerprint)
     {
         string sidecarPath = ProjectSettings.GlobalizePath(GetLightmapFingerprintSidecarPath(scenePath));
-        System.IO.File.WriteAllText(sidecarPath, fingerprint + Environment.NewLine, Encoding.UTF8);
+        System.IO.File.WriteAllText(sidecarPath, fingerprint + global::System.Environment.NewLine, Encoding.UTF8);
     }
 
     private static bool TryReadLightmapFingerprintSidecar(string scenePath, out string fingerprint)
