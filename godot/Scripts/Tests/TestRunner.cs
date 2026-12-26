@@ -1417,7 +1417,8 @@ public partial class TestRunner : Node
             bool fiveRegionBakesPersisted = bakedRegionScenes.All(TestPersistedBakedLightmapData);
             int bakedChunkCount = 0;
             bool allStreamedChunkBakesPersisted = true;
-            foreach (string regionId in ["ember_scar", "frostveil", "drowned_mire", "hollow_citadel"])
+            foreach (string regionId in new[]
+                { "ember_scar", "frostveil", "drowned_mire", "hollow_citadel" })
             {
                 for (int cellX = 0; cellX < 4; cellX++)
                 {
@@ -4658,8 +4659,8 @@ public partial class TestRunner : Node
             string dataPath = data.ResourcePath;
             bool ready = data.GetUserCount() > 0 && data.LightmapTextures.Count > 0 &&
                 dataPath.EndsWith(".lmbake", StringComparison.OrdinalIgnoreCase) &&
-                FileAccess.FileExists(dataPath) &&
-                FileAccess.GetFileAsBytes(dataPath).Length > 0;
+                Godot.FileAccess.FileExists(dataPath) &&
+                Godot.FileAccess.GetFileAsBytes(dataPath).Length > 0;
             if (!ready)
                 GD.PushError(
                     $"[EOTR][LIGHTMAP_BAKE_ACCEPT] scene={resourcePath}; " +
