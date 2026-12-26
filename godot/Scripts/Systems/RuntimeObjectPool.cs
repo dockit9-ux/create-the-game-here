@@ -30,6 +30,7 @@ public partial class RuntimeObjectPool : Node
 
     public int ActiveCount => _activeInstances.Count;
     public int RetainedCount => _storedInstances.Count;
+    public int CachedSceneCount => _scenes.Count;
 
     public int AvailableCount
     {
