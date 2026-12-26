@@ -67,8 +67,8 @@ public partial class TestRunner : Node
 
         var noCampaignQuests = new HashSet<string>(StringComparer.Ordinal);
         var noCampaignBosses = new HashSet<string>(StringComparer.Ordinal);
-        EchoesOfTheRift.Core.CampaignChapterDefinition firstChapter = CampaignProgressionCatalog.Chapters[0];
-        EchoesOfTheRift.Core.CampaignChapterDefinition secondChapter = CampaignProgressionCatalog.Chapters[1];
+        EchoesOfTheRift.Core.EchoesOfTheRift.Core.CampaignChapterDefinition firstChapter = CampaignProgressionCatalog.Chapters[0];
+        EchoesOfTheRift.Core.EchoesOfTheRift.Core.CampaignChapterDefinition secondChapter = CampaignProgressionCatalog.Chapters[1];
         var firstQuestOnly = new HashSet<string>([firstChapter.QuestId], StringComparer.Ordinal);
         var firstBossOnly = new HashSet<string>([firstChapter.BossId], StringComparer.Ordinal);
         var firstChapterCompleteQuests = new HashSet<string>([firstChapter.QuestId], StringComparer.Ordinal);
@@ -5229,7 +5229,7 @@ public partial class TestRunner : Node
             ProgressionService.Instance.Restore(progressionBefore);
             GameState.Instance.Restore(playerBefore);
 
-            foreach (CampaignChapterDefinition chapter in CampaignProgressionCatalog.Chapters)
+            foreach (EchoesOfTheRift.Core.CampaignChapterDefinition chapter in CampaignProgressionCatalog.Chapters)
             {
                 QuestService.Instance.CompletedQuests.Add(chapter.QuestId);
                 WorldService.Instance.CompletedBosses.Add(chapter.BossId);
@@ -5315,7 +5315,7 @@ public partial class TestRunner : Node
                     WorldService.Instance.CompletedBosses) == 0 &&
                 !WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
 
-            foreach (CampaignChapterDefinition chapter in CampaignProgressionCatalog.Chapters.Take(4))
+            foreach (EchoesOfTheRift.Core.CampaignChapterDefinition chapter in CampaignProgressionCatalog.Chapters.Take(4))
             {
                 QuestService.Instance.CompletedQuests.Add(chapter.QuestId);
                 WorldService.Instance.CompletedBosses.Add(chapter.BossId);
@@ -5327,7 +5327,7 @@ public partial class TestRunner : Node
                     WorldService.Instance.CompletedBosses) == 4 &&
                 !WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked");
 
-            CampaignChapterDefinition finalChapter = CampaignProgressionCatalog.Chapters[^1];
+            EchoesOfTheRift.Core.CampaignChapterDefinition finalChapter = CampaignProgressionCatalog.Chapters[^1];
             QuestService.Instance.CompletedQuests.Add(finalChapter.QuestId);
             WorldService.Instance.CompletedBosses.Add(finalChapter.BossId);
             QuestService.Instance.NotifyFinalBossDefeated();
