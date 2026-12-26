@@ -5304,7 +5304,9 @@ public partial class TestRunner : Node
                 $"collisionShapes={collisionShapeCount}, residentLod0={lod0}, " +
                 $"residentLod1={lod1}, residentLod2={lod2}, streamedLod0={hasSpatialLod0}");
 
-
+            return geometryCount >= (streamedLod0Expected ? 3 : 4) &&
+                staticBodyCount > 0 && collisionShapeCount > 0 &&
+                lod0Accepted && lod1 && lod2;
         }
         finally
         {
