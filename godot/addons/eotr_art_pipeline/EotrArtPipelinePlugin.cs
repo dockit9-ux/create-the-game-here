@@ -488,6 +488,28 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             $"rigged actors={builtActors}/{ActorAssets.Length}.");
     }
 
+    private static IEnumerable<(string RegionId, string ScenePath)> GetAllLightmapBakeTargets()
+    {
+        foreach ((string regionId, string scenePath) in LightmapRegionScenes)
+            yield return (regionId, scenePath);
+
+        // Four expanded regions stream 16 LOD0 scenes each. Their lightmaps must
+        // travel with the PackedScene that is loaded/unloaded, not with the far-HLOD
+        // parent scene, so every LOD0 chunk has its own LightmapGIData resource.
+        foreach (RegionArtSpec region in AdditionalRegions)
+        {
+            for (int cellX = 0; cellX < 4; cellX++)
+            {
+                for (int cellY = 0; cellY < 4; cellY++)
+                {
+                    string stem = $"EOTR_{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}";
+                    string scenePath = GeneratedRegionsFolder + region.Id + "/chunks/" + stem + ".tscn";
+                    yield return ($"{region.Id}_chunk_{cellX}_{cellY}", scenePath);
+                }
+            }
+        }
+    }
+
     /// <summary>
     /// Runs Godot's real editor LightmapGI bake operation for each authored region.
     /// The empty LightmapGIData created below is only assigned an output path; its
@@ -518,7 +540,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 throw new InvalidOperationException(
                     "Godot's built-in LightmapGIEditorPlugin was not found; no bake was attempted.");
 
-            foreach ((string regionId, string scenePath) in LightmapRegionScenes)
+            (string RegionId, string ScenePath)[] bakeTargets = GetAllLightmapBakeTargets().ToArray();
+            foreach ((string regionId, string scenePath) in bakeTargets)
             {
                 if (!GodotFileAccess.FileExists(scenePath))
                     throw new FileNotFoundException(
@@ -596,7 +619,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                  editor.GetResourceFilesystem().IsImporting()); frame++)
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-            foreach ((string regionId, string scenePath) in LightmapRegionScenes)
+            foreach ((string regionId, string scenePath) in bakeTargets)
             {
                 editor.OpenSceneFromPath(scenePath);
                 bool sceneReady = false;
@@ -634,7 +657,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             }
 
             editor.SaveAllScenes();
-            GD.Print("[EOTR][LIGHTMAP_BAKE_COMPLETE] all_five_regions=baked-preserved; no_placeholder_data=true.");
+            GD.Print(
+                $"[EOTR][LIGHTMAP_BAKE_COMPLETE] region_scenes=5; streamed_lod0_chunks=64; " +
+                $"total_scenes={bakeTargets.Length}; all=baked-preserved; no_placeholder_data=true.");
             if (automated)
                 GetTree().Quit(0);
         }
