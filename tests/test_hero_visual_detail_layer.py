@@ -51,6 +51,12 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
             self.assertNotIn(duplicate, self.layer)
         self.assertIn("original face, armour, ornaments, weapon and rig", self.layer)
 
+    def test_base_protagonist_has_its_own_neutral_visual_palette(self):
+        self.assertIn('value.Contains("base", StringComparison.Ordinal)', self.layer)
+        self.assertIn('"base" => new(', self.layer)
+        self.assertIn('new Color(.64f, .69f, .76f)', self.layer)
+        self.assertIn('base_woven_warden_sweep', read("godot/art/source/generate_eotr_assets.py"))
+
     def test_all_four_forms_have_unique_cloth_palettes_and_drape_profiles(self):
         for form in ("wildheart_ascension", "astral_ascendant", "rift_sovereign"):
             self.assertIn(f'"{form}" => new(', self.layer)
