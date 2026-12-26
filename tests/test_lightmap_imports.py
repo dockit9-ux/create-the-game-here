@@ -144,6 +144,17 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("streamed_lod0_chunks=64", pipeline)
         self.assertIn("all=baked-preserved; no_placeholder_data=true", pipeline)
 
+    def test_derived_scene_packing_disposes_temporary_packedscene_wrapper(self):
+        pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
+        start = pipeline.index("private static bool SaveDerivedScene(Node3D root, string path)")
+        end = pipeline.index("private static void SetOwnerRecursively", start)
+        helper = pipeline[start:end]
+        self.assertIn("var packed = new PackedScene()", helper)
+        self.assertIn("Error packError = packed.Pack(root)", helper)
+        self.assertIn("Error saveError = ResourceSaver.Save(packed, path)", helper)
+        self.assertIn("finally", helper)
+        self.assertIn("packed.Dispose()", helper)
+
     def test_lightmap_status_fingerprint_preserves_only_matching_bakes(self):
         pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
         self.assertIn("PrepareLightmapBakeStatus(root, path)", pipeline)
