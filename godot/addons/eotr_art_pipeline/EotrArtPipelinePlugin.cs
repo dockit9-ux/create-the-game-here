@@ -14,13 +14,25 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private const string MenuItem = "EOTR/Art/Validate Original Assets and Build Derived Scenes";
     private const string MobileSettingsMenuItem = "EOTR/Project/Validate Android Input and Mobile Renderer";
     private const string PremiumThemeMenuItem = "EOTR/UI/Generate and Validate Premium Mobile Theme";
+    private const string LightmapBakeMenuItem = "EOTR/Lighting/Bake and Verify All Five Region Lightmaps";
     private const string PremiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
     private const string ArabicFontPath = "res://assets/fonts/NotoSansArabic-Variable.ttf";
     private EotrScenePostImportPlugin? _postImport;
     private EditorFileSystem? _editorFileSystem;
     private bool _autoBuildPending;
     private bool _autoBuildCompleted;
+    private bool _autoLightmapBakePending;
+    private bool _lightmapBakeInProgress;
     private static bool _regionAssetsWaitLogged;
+
+    private static readonly (string RegionId, string ScenePath)[] LightmapRegionScenes =
+    [
+        ("verdant_reach", "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
+        ("ember_scar", "res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn"),
+        ("frostveil", "res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn"),
+        ("drowned_mire", "res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn"),
+        ("hollow_citadel", "res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn")
+    ];
 
     private static readonly (string Form, string FileName, string SignatureClip)[] Heroes =
     [
@@ -104,6 +116,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         AddToolMenuItem(MenuItem, Callable.From(ValidateAndBuildDerivedScenes));
         AddToolMenuItem(MobileSettingsMenuItem, Callable.From(ValidateMobileProjectSettings));
         AddToolMenuItem(PremiumThemeMenuItem, Callable.From(GeneratePremiumMobileTheme));
+        AddToolMenuItem(LightmapBakeMenuItem, Callable.From(BakeAllFiveRegionLightmaps));
 
         // Wait until Godot has finished the initial filesystem scan and FBX import.
         // The first idle editor frame then builds scenes automatically from the
@@ -120,6 +133,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         RemoveToolMenuItem(MenuItem);
         RemoveToolMenuItem(MobileSettingsMenuItem);
         RemoveToolMenuItem(PremiumThemeMenuItem);
+        RemoveToolMenuItem(LightmapBakeMenuItem);
+        _autoLightmapBakePending = false;
         if (_postImport is not null)
         {
             RemoveScenePostImportPlugin(_postImport);
@@ -130,6 +145,18 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     public override void _Process(double delta)
     {
+        if (_autoLightmapBakePending)
+        {
+            if (_editorFileSystem is null ||
+                _editorFileSystem.IsScanning() || _editorFileSystem.IsImporting())
+                return;
+
+            _autoLightmapBakePending = false;
+            CallDeferred(nameof(BakeAllFiveRegionLightmaps));
+            SetProcess(false);
+            return;
+        }
+
         if (!_autoBuildPending || _autoBuildCompleted || _editorFileSystem is null)
             return;
 
@@ -145,9 +172,18 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         _autoBuildCompleted = true;
 
         // Make the newly saved derived scenes visible to the editor filesystem.
-        if (_editorFileSystem is not null)
-            _editorFileSystem.Scan();
-        SetProcess(false);
+        _editorFileSystem.Scan();
+        if (string.Equals(
+                global::System.Environment.GetEnvironmentVariable("EOTR_BAKE_LIGHTMAPS"),
+                "1", StringComparison.Ordinal))
+        {
+            _autoLightmapBakePending = true;
+            SetProcess(true);
+        }
+        else
+        {
+            SetProcess(false);
+        }
     }
 
     private static bool AllOriginalSourcesImported()
@@ -450,6 +486,168 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             $"{builtHeroes}/{Heroes.Length} hero scenes, Verdant Reach={environmentBuilt}, " +
             $"additional authored regions={additionalRegionsBuilt}/{AdditionalRegions.Length}, " +
             $"rigged actors={builtActors}/{ActorAssets.Length}.");
+    }
+
+    /// <summary>
+    /// Runs Godot's real editor LightmapGI bake operation for each authored region.
+    /// The empty LightmapGIData created below is only assigned an output path; its
+    /// data is populated and saved exclusively by Godot's LightmapGI::bake routine.
+    /// A region is accepted only when the resulting .lmbake exists and contains
+    /// both lightmap atlas textures and at least one baked mesh user.
+    /// </summary>
+    private async void BakeAllFiveRegionLightmaps()
+    {
+        if (_lightmapBakeInProgress)
+            return;
+
+        _lightmapBakeInProgress = true;
+        bool automated = string.Equals(
+            global::System.Environment.GetEnvironmentVariable("EOTR_BAKE_LIGHTMAPS"),
+            "1", StringComparison.Ordinal);
+
+        try
+        {
+            EditorInterface editor = EditorInterface.Singleton;
+            editor.SaveAllScenes();
+
+            Node? editorRoot = editor.GetBaseControl().GetParent();
+            Node? lightmapEditorPlugin = editorRoot?
+                .FindChildren("", "LightmapGIEditorPlugin", recursive: true, owned: false)
+                .FirstOrDefault();
+            if (lightmapEditorPlugin is null)
+                throw new InvalidOperationException(
+                    "Godot's built-in LightmapGIEditorPlugin was not found; no bake was attempted.");
+
+            foreach ((string regionId, string scenePath) in LightmapRegionScenes)
+            {
+                if (!GodotFileAccess.FileExists(scenePath))
+                    throw new FileNotFoundException(
+                        $"The authored {regionId} art scene is missing: {scenePath}");
+
+                editor.OpenSceneFromPath(scenePath);
+                bool sceneReady = false;
+                for (int frame = 0; frame < 180; frame++)
+                {
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    Node? currentRoot = editor.GetEditedSceneRoot();
+                    if (currentRoot is not null &&
+                        string.Equals(currentRoot.SceneFilePath, scenePath, StringComparison.Ordinal))
+                    {
+                        sceneReady = true;
+                        break;
+                    }
+                }
+                if (!sceneReady)
+                    throw new InvalidOperationException(
+                        $"Godot editor did not finish opening the {regionId} region scene.");
+
+                Node root = editor.GetEditedSceneRoot()!;
+                LightmapGI? lightmap = root.FindChild(
+                    "SettlementLightmapGI", recursive: true, owned: false) as LightmapGI;
+                if (lightmap is null)
+                    throw new InvalidOperationException(
+                        $"The {regionId} scene has no SettlementLightmapGI node.");
+
+                string lightmapDataPath = scenePath[..scenePath.LastIndexOf(".tscn", StringComparison.Ordinal)] +
+                    "_LightmapGI.lmbake";
+                LightmapGIData outputData = lightmap.LightData ?? new LightmapGIData();
+                outputData.TakeOverPath(lightmapDataPath);
+                lightmap.LightData = outputData;
+                editor.MarkSceneAsUnsaved();
+
+                // Editing the node informs Godot's built-in editor plugin which
+                // LightmapGI instance it should bake. _bake is the same operation
+                // connected to the visible 3D editor toolbar button in Godot 4.8.
+                editor.EditNode(lightmap);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                lightmapEditorPlugin.Call("_bake");
+
+                LightmapGIData? bakedData = lightmap.LightData;
+                if (bakedData is null || bakedData.GetUserCount() <= 0 ||
+                    bakedData.LightmapTextures.Count <= 0 ||
+                    !GodotFileAccess.FileExists(lightmapDataPath))
+                {
+                    throw new InvalidOperationException(
+                        $"Godot did not produce a valid baked LightmapGIData for {regionId}. " +
+                        $"users={bakedData?.GetUserCount() ?? 0}; " +
+                        $"atlases={bakedData?.LightmapTextures.Count ?? 0}; " +
+                        $"file={GodotFileAccess.FileExists(lightmapDataPath)}. " +
+                        "Check GPU lightmapper support and the editor bake diagnostics.");
+                }
+
+                Error saveError = editor.SaveScene();
+                if (saveError != Error.Ok)
+                    throw new IOException(
+                        $"Godot baked {regionId} but could not save its scene: {saveError}.");
+
+                long bytes = GodotFileAccess.GetFileAsBytes(lightmapDataPath).Length;
+                GD.Print(
+                    $"[EOTR][LIGHTMAP_BAKE] region={regionId}; status=baked-preserved; " +
+                    $"users={bakedData.GetUserCount()}; atlases={bakedData.LightmapTextures.Count}; " +
+                    $"data={lightmapDataPath}; data_bytes={bytes}.");
+            }
+
+            // Verify persisted scene data rather than trusting only the in-memory
+            // result returned by the bake command.
+            editor.SaveAllScenes();
+            editor.GetResourceFilesystem().Scan();
+            for (int frame = 0; frame < 180 &&
+                (editor.GetResourceFilesystem().IsScanning() ||
+                 editor.GetResourceFilesystem().IsImporting()); frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            foreach ((string regionId, string scenePath) in LightmapRegionScenes)
+            {
+                editor.OpenSceneFromPath(scenePath);
+                bool sceneReady = false;
+                for (int frame = 0; frame < 180; frame++)
+                {
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    Node? currentRoot = editor.GetEditedSceneRoot();
+                    if (currentRoot is not null &&
+                        string.Equals(currentRoot.SceneFilePath, scenePath, StringComparison.Ordinal))
+                    {
+                        sceneReady = true;
+                        break;
+                    }
+                }
+                if (!sceneReady)
+                    throw new InvalidOperationException(
+                        $"Could not reopen saved {regionId} scene for bake verification.");
+
+                Node root = editor.GetEditedSceneRoot()!;
+                LightmapGI? lightmap = root.FindChild(
+                    "SettlementLightmapGI", recursive: true, owned: false) as LightmapGI;
+                LightmapGIData? data = lightmap?.LightData;
+                string expectedPath = scenePath[..scenePath.LastIndexOf(".tscn", StringComparison.Ordinal)] +
+                    "_LightmapGI.lmbake";
+                if (data is null || data.GetUserCount() <= 0 ||
+                    data.LightmapTextures.Count <= 0 ||
+                    !GodotFileAccess.FileExists(expectedPath))
+                    throw new InvalidDataException(
+                        $"Saved {regionId} scene did not reload a complete LightmapGIData resource.");
+
+                GD.Print(
+                    $"[EOTR][LIGHTMAP_BAKE_VERIFY] region={regionId}; status=baked-preserved; " +
+                    $"users={data.GetUserCount()}; atlases={data.LightmapTextures.Count}; " +
+                    $"path={expectedPath}.");
+            }
+
+            editor.SaveAllScenes();
+            GD.Print("[EOTR][LIGHTMAP_BAKE_COMPLETE] all_five_regions=baked-preserved; no_placeholder_data=true.");
+            if (automated)
+                GetTree().Quit(0);
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("[EOTR][LIGHTMAP_BAKE_FAILED] " + exception);
+            if (automated)
+                GetTree().Quit(1);
+        }
+        finally
+        {
+            _lightmapBakeInProgress = false;
+        }
     }
 
     private int BuildActorScenes()
