@@ -144,6 +144,29 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("streamed_lod0_chunks=64", pipeline)
         self.assertIn("all=baked-preserved; no_placeholder_data=true", pipeline)
 
+    def test_lightmap_status_fingerprint_preserves_only_matching_bakes(self):
+        pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
+        self.assertIn("PrepareLightmapBakeStatus(root, path)", pipeline)
+        self.assertIn("ComputeLightmapBakeFingerprint(root)", pipeline)
+        self.assertIn("SHA256.HashData", pipeline)
+        self.assertIn('"eotr_lightmap_fingerprint"', pipeline)
+        self.assertIn('"eotr_lightmap_status", "baked-preserved"', pipeline)
+        self.assertIn('"bake-invalidated"', pipeline)
+        self.assertIn("current.LightData = previousData", pipeline)
+        self.assertIn("previousData.GetUserCount() > 0", pipeline)
+
+    def test_vulkan_bake_workflow_uses_real_editor_and_reopen_acceptance(self):
+        workflow_path = ROOT / ".github/workflows/godot-lightmap-bake.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertIn("mesa-vulkan-drivers", workflow)
+        self.assertIn("xvfb-run", workflow)
+        self.assertIn("--rendering-method mobile --rendering-driver vulkan", workflow)
+        self.assertIn("EOTR_BAKE_LIGHTMAPS=1", workflow)
+        self.assertIn("EOTR_REQUIRE_BAKED_LIGHTMAPS=1", workflow)
+        self.assertIn('test "$VERIFIED" -eq 69', workflow)
+        self.assertIn("git add godot/scenes/generated/regions", workflow)
+        self.assertIn("no APK", workflow.lower())
+
     def test_static_environment_filter_excludes_characters_and_collision_only_meshes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
