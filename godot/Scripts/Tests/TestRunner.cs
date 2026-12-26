@@ -4606,9 +4606,8 @@ public partial class TestRunner : Node
                 continue;
             }
 
-            // Inspect and instantiate from the same live wrapper. The
-            // SceneState is independent, but releasing PackedScene before the
-            // subsequent Instantiate would dispose the wrapper too early.
+            // Inspect and instantiate while the same PackedScene wrapper is
+            // alive, then release that wrapper once both operations have finished.
             SceneState sceneState = packed.GetState();
             int staticBodies = 0;
             int collisionShapes = 0;
@@ -4621,7 +4620,15 @@ public partial class TestRunner : Node
                     collisionShapes++;
             }
 
-            Node root = InstantiateAndRelease(packed);
+            Node root;
+            try
+            {
+                root = packed.Instantiate();
+            }
+            finally
+            {
+                packed.Dispose();
+            }
             try
             {
                 int components = root.HasMeta("eotr_region_architecture_collision_components")
