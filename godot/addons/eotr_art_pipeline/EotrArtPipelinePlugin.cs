@@ -1,4 +1,5 @@
 using Godot;
+using System.Text;
 using EchoesOfTheRift.World;
 using GodotFileAccess = global::Godot.FileAccess;
 
@@ -1180,9 +1181,160 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         return lightmap;
     }
 
+    private static void PrepareLightmapBakeStatus(Node3D root, string scenePath)
+    {
+        LightmapGI? current = root.GetNodeOrNull<LightmapGI>("SettlementLightmapGI");
+        if (current is null)
+            return;
+
+        string fingerprint = ComputeLightmapBakeFingerprint(root);
+        current.SetMeta("eotr_lightmap_fingerprint", fingerprint);
+        current.SetMeta("eotr_lightmap_status", "uv2-ready-not-baked");
+
+        if (!ResourceLoader.Exists(scenePath, "PackedScene"))
+        {
+            GD.Print($"[EOTR][LIGHTMAP] scene={scenePath}; status=uv2-ready-not-baked; no_previous_scene=true.");
+            return;
+        }
+
+        PackedScene? previousPacked = ResourceLoader.Load<PackedScene>(scenePath);
+        Node3D? previousRoot = previousPacked?.Instantiate() as Node3D;
+        if (previousRoot is null)
+        {
+            GD.PushWarning($"[EOTR][LIGHTMAP] Could not inspect previous scene bake for {scenePath}; a fresh bake is required.");
+            return;
+        }
+
+        try
+        {
+            LightmapGI? previousLightmap = previousRoot.GetNodeOrNull<LightmapGI>("SettlementLightmapGI");
+            LightmapGIData? previousData = previousLightmap?.LightData;
+            bool hasReusableBake = previousLightmap is not null &&
+                previousLightmap.HasMeta("eotr_lightmap_fingerprint") &&
+                previousLightmap.GetMeta("eotr_lightmap_fingerprint").AsString() == fingerprint &&
+                previousData is not null && previousData.GetUserCount() > 0 &&
+                previousData.LightmapTextures.Count > 0 &&
+                !string.IsNullOrWhiteSpace(previousData.ResourcePath) &&
+                GodotFileAccess.FileExists(previousData.ResourcePath);
+
+            if (hasReusableBake)
+            {
+                current.LightData = previousData;
+                current.SetMeta("eotr_lightmap_status", "baked-preserved");
+                GD.Print(
+                    $"[EOTR][LIGHTMAP] scene={scenePath}; status=baked-preserved; " +
+                    $"users={previousData!.GetUserCount()}; fingerprint={fingerprint}.");
+            }
+            else
+            {
+                string status = previousData is not null && previousData.GetUserCount() > 0
+                    ? "bake-invalidated"
+                    : "uv2-ready-not-baked";
+                current.LightData = null;
+                current.SetMeta("eotr_lightmap_status", status);
+                GD.Print(
+                    $"[EOTR][LIGHTMAP] scene={scenePath}; status={status}; " +
+                    $"previous_users={previousData?.GetUserCount() ?? 0}; " +
+                    $"fingerprint={fingerprint}.");
+            }
+        }
+        finally
+        {
+            previousRoot.Free();
+        }
+    }
+
+    private static string ComputeLightmapBakeFingerprint(Node3D root)
+    {
+        var builder = new StringBuilder(4096);
+        var sourceHashes = new Dictionary<string, string>(StringComparer.Ordinal);
+        AppendLightmapFingerprintNode(root, root.Name.ToString(), builder, sourceHashes);
+        byte[] hash = global::System.Security.Cryptography.SHA256.HashData(
+            Encoding.UTF8.GetBytes(builder.ToString()));
+        return Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
+    private static void AppendLightmapFingerprintNode(
+        Node node,
+        string nodePath,
+        StringBuilder builder,
+        Dictionary<string, string> sourceHashes)
+    {
+        builder.Append(nodePath).Append('|').Append(node.GetClass());
+        if (node is Node3D spatial)
+            builder.Append('|').Append(spatial.Transform);
+
+        if (node is MeshInstance3D mesh && mesh.Mesh is not null && mesh.Visible &&
+            !mesh.HasMeta("eotr_collision_only") &&
+            !mesh.Name.ToString().Contains("TerrainCollision", StringComparison.OrdinalIgnoreCase) &&
+            mesh.Get("gi_mode").AsInt32() == 1)
+        {
+            Mesh source = mesh.Mesh;
+            builder.Append("|mesh=").Append(source.ResourcePath)
+                .Append('|').Append(source.GetSurfaceCount())
+                .Append('|').Append(source.GetAabb());
+
+            for (int surface = 0; surface < source.GetSurfaceCount(); surface++)
+            {
+                int format = source is ArrayMesh arrayMesh
+                    ? (int)arrayMesh.SurfaceGetFormat(surface)
+                    : -1;
+                builder.Append("|surface=").Append(surface).Append(':').Append(format);
+            }
+
+            string sourcePath = source.ResourcePath;
+            int subresource = sourcePath.IndexOf("::", StringComparison.Ordinal);
+            if (subresource >= 0)
+                sourcePath = sourcePath[..subresource];
+            if (sourcePath.StartsWith("res://", StringComparison.Ordinal) &&
+                GodotFileAccess.FileExists(sourcePath))
+            {
+                if (!sourceHashes.TryGetValue(sourcePath, out string? contentHash))
+                {
+                    byte[] sourceBytes = GodotFileAccess.GetFileAsBytes(sourcePath);
+                    contentHash = Convert.ToHexString(
+                        global::System.Security.Cryptography.SHA256.HashData(sourceBytes))
+                        .ToLowerInvariant();
+                    sourceHashes.Add(sourcePath, contentHash);
+                }
+                builder.Append("|source_sha256=").Append(contentHash);
+            }
+        }
+
+        if (node is Light3D light)
+        {
+            builder.Append("|light=").Append(light.LightColor)
+                .Append('|').Append(light.LightEnergy)
+                .Append('|').Append(light.ShadowEnabled)
+                .Append('|').Append(light.Get("light_bake_mode"));
+        }
+        else if (node is WorldEnvironment worldEnvironment && worldEnvironment.Environment is not null)
+        {
+            builder.Append("|world_environment=")
+                .Append(worldEnvironment.Environment.ResourcePath)
+                .Append('|').Append(worldEnvironment.Environment.BackgroundMode)
+                .Append('|').Append(worldEnvironment.Environment.AmbientLightSource);
+        }
+        else if (node is LightmapGI lightmap)
+        {
+            builder.Append("|lightmap_settings=")
+                .Append(lightmap.Directional)
+                .Append('|').Append(lightmap.TexelScale)
+                .Append('|').Append(lightmap.Bounces)
+                .Append('|').Append(lightmap.UseDenoiser)
+                .Append('|').Append(lightmap.GenerateProbesSubdiv)
+                .Append('|').Append(lightmap.Quality);
+        }
+
+        foreach (Node child in node.GetChildren())
+            AppendLightmapFingerprintNode(
+                child, nodePath + "/" + child.Name, builder, sourceHashes);
+    }
+
     private static bool SaveDerivedScene(Node3D root, string path)
     {
         int collisionOnlyMeshes = ConfigureCollisionOnlyMeshes(root);
+        PrepareLightmapBakeStatus(root, path);
         GD.Print(
             $"[EOTR][ART] Final scene '{path}' marks {collisionOnlyMeshes} terrain collision-only meshes GI-disabled.");
         var packed = new PackedScene();
