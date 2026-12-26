@@ -24,6 +24,7 @@ REQUIRED_GATES = (
     "animation_and_cinematics",
     "combat_ai_bosses_and_abilities",
     "rpg_progression_quests_and_interactions",
+    "complete_branching_campaign_and_final_boss",
     "complete_audio_and_vfx",
     "arabic_english_localization",
     "offline_save_and_unity_migration",
@@ -32,6 +33,20 @@ REQUIRED_GATES = (
     "full_playthrough_and_regression_qa",
     "android_device_acceptance",
     "final_release_security_and_packaging",
+)
+
+# The owner's nine production priorities are mandatory and ordered. Each release
+# gate must belong to exactly one priority so a broad category cannot be silently skipped.
+REQUIRED_PRIORITY_GROUPS = (
+    ("character_art", ("complete_hero_and_character_art", "original_blender_and_asset_integrity")),
+    ("final_lighting_and_visual_acceptance", ("rendering_and_performance_acceptance",)),
+    ("animation_combat_and_transformations", ("animation_and_cinematics", "combat_ai_bosses_and_abilities")),
+    ("original_audio_music_and_vfx", ("complete_audio_and_vfx",)),
+    ("five_region_world_and_interactions", ("five_complete_regions_and_world_streaming", "rpg_progression_quests_and_interactions")),
+    ("complete_campaign_and_final_boss", ("complete_branching_campaign_and_final_boss",)),
+    ("arabic_english_ui_and_mobile_controls", ("arabic_english_localization", "mobile_controls_and_accessibility")),
+    ("unity_to_godot_source_parity", ("unity_runtime_source_parity", "unity_editor_tool_parity", "unity_test_source_parity", "offline_save_and_unity_migration")),
+    ("full_playthrough_and_delivery", ("full_playthrough_and_regression_qa", "android_device_acceptance", "final_release_security_and_packaging")),
 )
 
 
@@ -45,6 +60,57 @@ def evaluate_document(document: Any) -> list[str]:
         blockers.append("schema_version must be 1")
     if document.get("release_ready") is not True:
         blockers.append("release_ready must be explicitly true")
+
+
+    priorities = document.get("production_priority_order")
+    if not isinstance(priorities, list):
+        blockers.append("production_priority_order: all nine owner priorities are required")
+    elif len(priorities) != len(REQUIRED_PRIORITY_GROUPS):
+        blockers.append(
+            f"production_priority_order: expected {len(REQUIRED_PRIORITY_GROUPS)} priorities, got {len(priorities)}"
+        )
+    else:
+        mapped_gates: list[str] = []
+        actual_ids: list[str] = []
+        for index, (record, (expected_id, expected_gates)) in enumerate(
+            zip(priorities, REQUIRED_PRIORITY_GROUPS), start=1
+        ):
+            if not isinstance(record, dict):
+                blockers.append(f"production priority {index}: record must be an object")
+                continue
+            actual_id = record.get("id")
+            actual_ids.append(actual_id if isinstance(actual_id, str) else "")
+            if actual_id != expected_id:
+                blockers.append(
+                    f"production priority {index}: expected {expected_id!r} in the owner's exact order"
+                )
+            for field in ("title_en", "title_ar"):
+                value = record.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    blockers.append(f"{expected_id}: {field} is required")
+            actual_gates = record.get("gates")
+            if actual_gates != list(expected_gates):
+                blockers.append(
+                    f"{expected_id}: gate mapping must be exactly {list(expected_gates)!r}"
+                )
+            if isinstance(actual_gates, list):
+                mapped_gates.extend(
+                    item for item in actual_gates if isinstance(item, str)
+                )
+            acceptance = record.get("acceptance_criteria")
+            if not isinstance(acceptance, list) or not acceptance or not all(
+                isinstance(item, str) and item.strip() for item in acceptance
+            ):
+                blockers.append(f"{expected_id}: explicit acceptance criteria are required")
+
+        if len(mapped_gates) != len(set(mapped_gates)):
+            blockers.append("production_priority_order: every release gate must be mapped only once")
+        if set(mapped_gates) != set(REQUIRED_GATES):
+            missing = sorted(set(REQUIRED_GATES) - set(mapped_gates))
+            extra = sorted(set(mapped_gates) - set(REQUIRED_GATES))
+            blockers.append(
+                f"production_priority_order: release gate coverage mismatch; missing={missing}; extra={extra}"
+            )
 
     gates = document.get("gates")
     if not isinstance(gates, dict):
