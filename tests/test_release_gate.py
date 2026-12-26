@@ -34,6 +34,30 @@ class ReleaseGateTests(unittest.TestCase):
     def test_every_required_gate_needs_explicit_evidence(self):
         self.assertEqual(evaluate_document(valid_manifest()), [])
 
+    def test_checked_in_manifest_preserves_all_nine_priorities_and_keeps_real_lightmap_bake_closed(self):
+        manifest = json.loads(
+            (ROOT / "Documentation" / "GODOT_RELEASE_ACCEPTANCE.json").read_text(encoding="utf-8")
+        )
+        self.assertFalse(manifest["release_ready"])
+        self.assertEqual(len(manifest["gates"]), len(REQUIRED_GATES))
+        self.assertEqual(
+            [item["id"] for item in manifest["production_priority_order"]],
+            [item[0] for item in REQUIRED_PRIORITY_GROUPS],
+        )
+        self.assertEqual(
+            manifest["production_priority_order"][1]["gates"],
+            [
+                "five_region_lightmap_bakes_and_reflections",
+                "rendering_and_performance_acceptance",
+            ],
+        )
+        lightmap_gate = manifest["gates"]["five_region_lightmap_bakes_and_reflections"]
+        self.assertIs(lightmap_gate["passed"], False)
+        self.assertEqual(lightmap_gate["evidence"], [])
+        blockers = evaluate_document(manifest)
+        self.assertTrue(any("release_ready" in item for item in blockers))
+        self.assertTrue(any("five_region_lightmap_bakes_and_reflections" in item for item in blockers))
+
     def test_incomplete_project_is_blocked(self):
         document = valid_manifest()
         document["release_ready"] = False
