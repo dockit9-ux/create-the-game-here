@@ -168,18 +168,41 @@ public static class EotrProceduralPbrTextureFactory
         string ormCompression = GenerateMipmapsAndCompress(
             ormImage, Image.CompressProfile.Compressed);
 
+        // ImageTexture.CreateFromImage consumes ordinary CPU-readable pixels;
+        // passing a VRAM-compressed ASTC/ETC2 Image triggers Godot's image.cpp
+        // conversion error and leaves the generated texture unusable. Keep the
+        // mip chains, decompress explicitly, and report this runtime fallback
+        // honestly. The import workflow separately supplies the mobile GPU
+        // compression profile for persistent source textures.
+        DecompressForImageTexture(albedoImage, "albedo");
+        DecompressForImageTexture(normalImage, "normal");
+        DecompressForImageTexture(ormImage, "ORM");
+
         var albedoTexture = ImageTexture.CreateFromImage(albedoImage);
         var normalTexture = ImageTexture.CreateFromImage(normalImage);
         var ormTexture = ImageTexture.CreateFromImage(ormImage);
-        albedoTexture.ResourceName = $"EOTR_{biome}_{family}_Albedo_ASTC";
-        normalTexture.ResourceName = $"EOTR_{biome}_{family}_Normal_ASTC";
-        ormTexture.ResourceName = $"EOTR_{biome}_{family}_ORM_ASTC";
+        albedoTexture.ResourceName = $"EOTR_{biome}_{family}_Albedo_Mipmapped";
+        normalTexture.ResourceName = $"EOTR_{biome}_{family}_Normal_Mipmapped";
+        ormTexture.ResourceName = $"EOTR_{biome}_{family}_ORM_Mipmapped";
 
         if (normalCompression != compression || ormCompression != compression)
             compression = $"mixed ({compression}; normal={normalCompression}; orm={ormCompression})";
+        if (!compression.Contains("RGBA fallback", StringComparison.Ordinal))
+            compression += "; compressed source decompressed for ImageTexture runtime (RGBA)";
 
         return new ProceduralPbrTextureSet(
             albedoTexture, normalTexture, ormTexture, biome, family, compression);
+    }
+
+    private static void DecompressForImageTexture(Image image, string label)
+    {
+        if (!image.IsCompressed())
+            return;
+
+        Error error = image.Decompress();
+        if (error != Error.Ok || image.IsCompressed())
+            throw new InvalidOperationException(
+                $"Could not decompress {label} PBR image before ImageTexture creation: {error}.");
     }
 
     private static string GenerateMipmapsAndCompress(
