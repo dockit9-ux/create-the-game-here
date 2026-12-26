@@ -49,6 +49,13 @@ class ReleaseGateTests(unittest.TestCase):
         blockers = evaluate_document(document)
         self.assertTrue(any("production_priority_order" in item for item in blockers))
 
+    def test_priority_items_cannot_be_reordered(self):
+        document = valid_manifest()
+        items = document["production_priority_order"]
+        items[0], items[1] = items[1], items[0]
+        blockers = evaluate_document(document)
+        self.assertTrue(any("exact order" in item for item in blockers))
+
     def test_priority_gates_must_cover_every_release_gate_exactly_once(self):
         document = valid_manifest()
         document["production_priority_order"][0]["gates"].append("complete_audio_and_vfx")
