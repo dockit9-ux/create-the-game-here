@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "ECHOES OF THE RIFT",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "release_ready": false,
   "policy": "A debug APK is not a finished game. Do not export or deliver an APK until every required master-prompt gate is accepted with traceable evidence.",
   "gates": {
@@ -22,9 +22,12 @@
         "GitHub Actions run 51807108123: Godot 4.8 Mono/.NET 10 C# build, full resource import, static-environment UV2 reimport and gameplay/save tests passed; 331 passed, 0 failed. https://github.com/dockit9-ux/create-the-game-here/actions/runs/51807108123",
         "Willowhaven manifest: EOTR_VerdantReach_WillowhavenElderHall.fbx SHA-256 795500e656dbd550ee241c5c051d1c1b7537ffbcf2c27dab58b7e6af2c1b783a; 257 authored components before join, 13,174 vertices, 25,344 triangles, 10 materials; Blender source unmodified.",
         "GitHub Actions run 51806685579: Blender 5.2.5 LTS generated and validated the 80-FBX four-region batch and the Willowhaven Elder Hall FBX; protected original Blender/FBX SHA-256 values remained unchanged. https://github.com/dockit9-ux/create-the-game-here/actions/runs/51806685579",
-        "GitHub Actions run 51811073043: Godot 4.8 Mono/.NET 10 build, complete resource import, UV2 import preparation and 333 gameplay/save assertions passed with 0 failed; Willowhaven visible FBX import and one static trimesh collider passed. https://github.com/dockit9-ux/create-the-game-here/actions/runs/51811073043"
+        "GitHub Actions run 51811073043: Godot 4.8 Mono/.NET 10 build, complete resource import, UV2 import preparation and 333 gameplay/save assertions passed with 0 failed; Willowhaven visible FBX import and one static trimesh collider passed. https://github.com/dockit9-ux/create-the-game-here/actions/runs/51811073043",
+        "GitHub Actions run 51924296970 on integration head 10f8668487a7367481347d31b18c6a51c28dcce8: Godot 4.8 Mono/.NET 10 C# build succeeded; 98 additive regional FBX sources verified; 33 rigged actors and all four hero forms passed Godot import policy; 105 static-environment FBX sidecars retained StaticLightmaps/UV2 import settings; 345 Godot gameplay/save assertions passed with 0 failures; no APK exported. https://github.com/dockit9-ux/create-the-game-here/actions/runs/51924296970",
+        "GitHub Actions run 51924296948: Repository Quality Gate passed for the same integration head. https://github.com/dockit9-ux/create-the-game-here/actions/runs/51924296948",
+        "Pull request #8 merged into feature/aaa-interiors-five-region-production at merge commit 0cf8a786e829e6e3078023ae385bece9cd20dbbc; stable main was not changed. https://github.com/dockit9-ux/create-the-game-here/pull/8"
       ],
-      "notes": "Passed for protected original Blender/FBX sources and the current additive environment assets. Latest headless build/import/gameplay evidence: 333 passed, 0 failed. The engine still reports ObjectDB/RendererDummy/Jolt teardown allocations at shutdown; cleanup is not accepted as zero-leak. Other release gates remain independently required."
+      "notes": "Original Unity/Blender masters remain preserved and the additive five-region/actor assets passed current source/import integrity checks. Latest no-APK validation: Godot 4.8 Mono/.NET 10 build succeeded, 98 additive regional FBX sources verified, 33 actor rigs and four hero forms passed importer policy, 516 Python tests passed, and 345 Godot gameplay/save assertions passed with 0 failures. LightmapGI UV2/static-import configuration is prepared and verified, but no LightmapGIData bake or visual approval is claimed. Headless shutdown still reports detached-node get_path errors and 1,500 resources in use; zero-leak cleanup is not accepted. This gate's asset-integrity pass does not imply final visual approval, complete campaign playthrough, device acceptance or release readiness."
     },
     "complete_hero_and_character_art": {
       "passed": false,
