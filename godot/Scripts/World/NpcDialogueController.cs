@@ -232,6 +232,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
                 ? npc.DialogueEntryNodeId
                 : "";
         _offeringQuest = false;
+        _offeringNarrativeChoice = false;
+        _pendingNarrativeChoice = null;
         _showingResult = false;
         _treeWasPaused = tree.Paused;
 
@@ -281,7 +283,12 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             if (_campaignEndingReaction is not null)
                 return new[] { _campaignEndingReaction! };
             if (_usingCompletedQuestDialogue && _currentNpc.CompletionDialogue.Count > 0)
+            {
+                if (NarrativeChoiceCatalog.TryGetRecordedAftermath(
+                    _currentNpc.Id, QuestService.Instance.StoryChoices, out DialogueLine aftermath))
+                    return _currentNpc.CompletionDialogue.Concat(new[] { aftermath }).ToArray();
                 return _currentNpc.CompletionDialogue;
+            }
             return _currentNpc.Dialogue;
         }
     }
@@ -333,7 +340,27 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             return;
         }
 
+        if (TryOfferPendingNarrativeChoice())
+            return;
+
         CloseDialogue();
+    }
+
+    private bool TryOfferPendingNarrativeChoice()
+    {
+        if (_currentNpc is null ||
+            !NarrativeChoiceCatalog.TryGetPending(
+                _currentNpc.Id,
+                QuestService.Instance.CompletedQuests,
+                QuestService.Instance.StoryChoices,
+                out NarrativeChoiceDefinition? pendingChoice) ||
+            pendingChoice is null)
+            return false;
+
+        _pendingNarrativeChoice = pendingChoice;
+        _offeringNarrativeChoice = true;
+        RefreshDialogueInterface();
+        return true;
     }
 
     private void AcceptQuest()
@@ -714,6 +741,12 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             return;
         }
 
+        if (_offeringNarrativeChoice && _pendingNarrativeChoice is not null)
+        {
+            RefreshNarrativeChoice(english);
+            return;
+        }
+
         if (_currentNpc.DialogueGraph is not null &&
             !string.IsNullOrWhiteSpace(_dialogueNodeId))
         {
@@ -739,6 +772,84 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _acceptButton!.Visible = false;
         _declineButton!.Visible = false;
         _closeButton!.Visible = false;
+    }
+
+    private void RefreshNarrativeChoice(bool english)
+    {
+        if (_pendingNarrativeChoice is null ||
+            _choiceContainer is null ||
+            !GodotObject.IsInstanceValid(_choiceContainer))
+        {
+            CloseDialogue();
+            return;
+        }
+
+        NarrativeChoiceDefinition choice = _pendingNarrativeChoice;
+        ShowDialogueLine(english ? choice.PromptEn : choice.PromptAr, animate: true);
+        foreach (Node child in _choiceContainer.GetChildren())
+            child.QueueFree();
+        _choiceContainer.Visible = true;
+
+        var firstButton = MakeButton(
+            english ? choice.First.LabelEn : choice.First.LabelAr,
+            () => SelectNarrativeChoice(choice.First.Id));
+        firstButton.Name = "CampaignChoice_" + choice.Id + "_" + choice.First.Id;
+        firstButton.CustomMinimumSize = new Vector2(0, 48);
+        firstButton.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _choiceContainer.AddChild(firstButton);
+
+        var secondButton = MakeButton(
+            english ? choice.Second.LabelEn : choice.Second.LabelAr,
+            () => SelectNarrativeChoice(choice.Second.Id));
+        secondButton.Name = "CampaignChoice_" + choice.Id + "_" + choice.Second.Id;
+        secondButton.CustomMinimumSize = new Vector2(0, 48);
+        secondButton.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _choiceContainer.AddChild(secondButton);
+
+        _nextButton!.Visible = false;
+        _acceptButton!.Visible = false;
+        _declineButton!.Visible = false;
+        _closeButton!.Visible = false;
+    }
+
+    private void SelectNarrativeChoice(string optionId)
+    {
+        if (!IsDialogueActive || !_offeringNarrativeChoice || _pendingNarrativeChoice is null)
+            return;
+
+        if (!QuestService.Instance.TryRecordStoryChoice(
+            _pendingNarrativeChoice.Id, optionId, out NarrativeChoiceOption? option) ||
+            option is null)
+        {
+            RefreshDialogueInterface();
+            return;
+        }
+
+        foreach (Node node in GetTree().GetNodesInGroup("bosses"))
+            if (node is BossCharacter boss &&
+                GodotObject.IsInstanceValid(boss) &&
+                boss.BossId == "boss.rift_sovereign")
+                boss.RefreshCampaignConsequenceProfile();
+
+        QuestService.Instance.NotifyFinalBossDefeated();
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        _offeringNarrativeChoice = false;
+        _pendingNarrativeChoice = null;
+
+        foreach (Node child in _choiceContainer!.GetChildren())
+            child.QueueFree();
+        _choiceContainer.Visible = false;
+
+        ShowDialogueLine(english ? option.AftermathEn : option.AftermathAr, animate: false);
+        _showingResult = true;
+        _nextButton!.Visible = false;
+        _acceptButton!.Visible = false;
+        _declineButton!.Visible = false;
+        _closeButton!.Visible = true;
+        _closeButton.Text = english ? "Close" : "إغلاق";
+        AudioManager.Instance.PlaySpatialCue(
+            "quest_complete", GlobalPosition + Vector3.Up * 1.35f,
+            .72f, maxDistance: 26f, bus: "Dialogue");
     }
 
     private void RefreshBranchingDialogue(bool english)
@@ -957,6 +1068,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
                 RefreshDialogueInterface();
                 return;
             }
+            if (TryOfferPendingNarrativeChoice())
+                return;
             CloseDialogue();
             return;
         }
@@ -995,6 +1108,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _player = null;
         _lineIndex = 0;
         _offeringQuest = false;
+        _offeringNarrativeChoice = false;
+        _pendingNarrativeChoice = null;
         _showingResult = false;
         _usingCompletedQuestDialogue = false;
         _regionalEventReaction = null;
