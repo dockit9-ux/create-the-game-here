@@ -313,8 +313,8 @@
           "bytes": 3241324,
           "git_blob_sha1": "2f704c3fedb0f25350a7f04895c00a7f27b051ad",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 12112444,
-          "godot_git_blob_sha1": "d36d46fc229afeae4b5677ee360685eac5973c80"
+          "godot_bytes": 12074860,
+          "godot_git_blob_sha1": "712e2d868fdecb17e55b929ab0f14a49d0c4b182"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftAwakening.fbx",
@@ -322,8 +322,8 @@
           "bytes": 3220188,
           "git_blob_sha1": "48f17baadbcc565779c2aefd06ca147d54c4b2c5",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 12080524,
-          "godot_git_blob_sha1": "ce15da64f8e04e956b342e06f50e483ddb38a28f"
+          "godot_bytes": 12044364,
+          "godot_git_blob_sha1": "2db965d4f36aaf064fb9ce76da9b2eaa0a7eb40b"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftSovereign.fbx",
@@ -331,8 +331,8 @@
           "bytes": 3239756,
           "git_blob_sha1": "4b0d8950e2cca194176795ad9d9adcfc8971348f",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 12108668,
-          "godot_git_blob_sha1": "45b010b168697e0ca204c950a9ebf1edf38822a6"
+          "godot_bytes": 12071292,
+          "godot_git_blob_sha1": "74f2723cbbab8afd599bc960af18807eae539fe3"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_WildheartAscension.fbx",
@@ -340,8 +340,8 @@
           "bytes": 3269580,
           "git_blob_sha1": "8399886f998ece186535ce471bf65c642d21a671",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 12171692,
-          "godot_git_blob_sha1": "03c72ddd136da2f53b57d28cc4dbc195cef2bbbc"
+          "godot_bytes": 12136924,
+          "godot_git_blob_sha1": "fa75b63ac8179cdd84bc4a3b60531ce1e2f2bec4"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/Collision/EOTR_VerdantReach_TerrainCollision.fbx",
@@ -350,7 +350,7 @@
           "git_blob_sha1": "71d33134390e20d6d36c9d07b77a7ea866ca90e6",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 75596,
-          "godot_git_blob_sha1": "4cb42c83217e46acd85c587f78388218300e2aa6"
+          "godot_git_blob_sha1": "67bfba89bb94bc6c1e4639d9aaacd01c1ba0fa01"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD0.fbx",
@@ -358,8 +358,8 @@
           "bytes": 577532,
           "git_blob_sha1": "e3fa98e23de73ce389223bf03237b706a87ce6e1",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 584668,
-          "godot_git_blob_sha1": "dce225a85ed589805307e7a6398915f8ca7ad3a9"
+          "godot_bytes": 584636,
+          "godot_git_blob_sha1": "2142871c5bee253908ef74b5e5a1272d1e0bb79e"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD1.fbx",
@@ -368,7 +368,7 @@
           "git_blob_sha1": "28f45bb2372fa178fbfd8b16e39b65e95c86374f",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 428700,
-          "godot_git_blob_sha1": "2747a8578f9ea84a7a6ba914bd01c779ec7c3d94"
+          "godot_git_blob_sha1": "d3b7117c31111bc3798591142ba6a7f74cae3a5a"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD2.fbx",
@@ -377,7 +377,7 @@
           "git_blob_sha1": "deb00a22a5fc9c7cfaf4b7a846debaf54e16728e",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 258060,
-          "godot_git_blob_sha1": "f5b2c5fd7b861a2d30331cc701bff6dba38ce7e1"
+          "godot_git_blob_sha1": "bd297070e080844eed14f3718bbf25160966850b"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Regions/drowned_mire/EOTR_DrownedMire_Environment_LOD0.fbx",
