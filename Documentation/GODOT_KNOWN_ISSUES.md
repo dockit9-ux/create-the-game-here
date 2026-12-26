@@ -1,6 +1,6 @@
 # Godot migration known issues
 
-Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
+Updated: 2026-12-26. Active production branch: `feature/aaa-interiors-five-region-production`.
 
 ## Toolchain and build acceptance
 
@@ -178,3 +178,14 @@ Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
 - No APK was exported; no Realme X2 Pro installation, touch test, Arabic screenshot review, FPS/thermal/memory/battery profiling or full playthrough was performed.
 - **Open teardown diagnostics:** 2,557 ObjectDB instances leaked at exit; 1,494 resources still in use; 5 JoltShape3D and 5 JoltBody3D RIDs, 535 DummyMaterial, 7 DummyShader, 65 DummyMesh, 267 DummyTexture and 111 RendererSceneCull instance RIDs reported. Do not suppress/whitelist or describe as fixed without root-cause evidence and a clean rerun.
 - The 17 release gates remain closed.
+
+
+## Latest no-APK verification — 2026-12-26 (run #51955252535)
+
+- [Godot Source Validation #51955252535](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51955252535) passed Godot 4.8 Mono/.NET 10 compilation, the Unity-to-Godot source inventory audit, complete resource import, 98 additive regional FBX checks, StaticLightmaps/UV2 configuration and reimport, per-mesh import diagnostics, and the complete Godot gameplay/save test step. The explicit no-APK assertion passed.
+- [Repository Quality Gate #51955252501](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51955252501) passed.
+- The live campaign suite now exercises all three five-decision routes (Restoration, Balance and Containment), verifies that recorded decisions cannot be reversed, verifies that the route and ending-unlocked flags survive quest/world snapshot restore, and verifies that only four decisions fail closed.
+- Imported-actor teardown now explicitly releases the FBX descendant hierarchy deepest-first after stopping/clearing animation players and trees. A runtime assertion fails if the imported root or its tracked animation player remains valid after release. This narrows the earlier orphan-actor issue; it does **not** certify that every renderer, Jolt or cached resource is leak-free.
+- Headless runtime output still contains native hierarchy diagnostics (`Children name does not match parent name in hashtable` and `Condition "data.parent" is true`). These remain open and must not be suppressed or described as fixed. The editor shutdown's known ADB EditorSettings message also remains.
+- Static FBX UV2 settings survived reimport, but no real `LightmapGIData` bake or baked-light visual approval is recorded. No APK was exported.
+- Physical Realme X2 Pro / Android 11 performance, thermal, battery, touch, lifecycle and Arabic shaping acceptance, full campaign playthrough, recorded Arabic/English voice-over, full Unity source/test parity and the final 17-gate release approval remain open.
