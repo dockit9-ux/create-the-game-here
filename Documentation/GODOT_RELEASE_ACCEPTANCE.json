@@ -27,7 +27,7 @@
         "GitHub Actions run 51924296948: Repository Quality Gate passed for the same integration head. https://github.com/dockit9-ux/create-the-game-here/actions/runs/51924296948",
         "Pull request #8 merged into feature/aaa-interiors-five-region-production at merge commit 0cf8a786e829e6e3078023ae385bece9cd20dbbc; stable main was not changed. https://github.com/dockit9-ux/create-the-game-here/pull/8"
       ],
-      "notes": "Original Unity/Blender masters remain preserved and the additive five-region/actor assets passed current source/import integrity checks. Latest no-APK validation: Godot 4.8 Mono/.NET 10 build succeeded, 98 additive regional FBX sources verified, 33 actor rigs and four hero forms passed importer policy, 516 Python tests passed, and 345 Godot gameplay/save assertions passed with 0 failures. LightmapGI UV2/static-import configuration is prepared and verified, but no LightmapGIData bake or visual approval is claimed. Headless shutdown still reports detached-node get_path errors and 1,500 resources in use; zero-leak cleanup is not accepted. This gate's asset-integrity pass does not imply final visual approval, complete campaign playthrough, device acceptance or release readiness."
+      "notes": "Original Unity/Blender masters remain preserved and the additive five-region/actor assets passed current source/import integrity checks. Latest no-APK validation: Godot 4.8 Mono/.NET 10 build succeeded, 98 additive regional FBX sources verified, 33 actor rigs and four hero forms passed importer policy, 516 Python tests passed, and 345 Godot gameplay/save assertions passed with 0 failures. LightmapGI UV2/static-import configuration is prepared and verified, but no LightmapGIData bake or visual approval is claimed. Headless shutdown still reports detached-node get_path errors and 1,500 resources in use; zero-leak cleanup is not accepted. This gate's asset-integrity pass does not imply final visual approval, complete campaign playthrough, device acceptance or release readiness. Additional current-branch changes: explicit BoneAttachment3D unbinding during imported actor teardown; runtime PBR generation now decompresses VRAM-compressed Images before ImageTexture creation to prevent Godot image conversion errors. These changes require the newest Godot compile/import/test workflow to pass before cleanup or texture acceptance can be claimed."
     },
     "complete_hero_and_character_art": {
       "passed": false,
@@ -98,6 +98,13 @@
       "passed": false,
       "evidence": [],
       "notes": "All seven original Unity EditMode/PlayMode C# test files and their 31 test methods must have one-to-one Godot regression equivalents, with a successful Godot C# test run recorded before release acceptance."
+    },
+    "lightmap_gi_bake_and_visual_acceptance": {
+      "passed": false,
+      "evidence": [
+        "GitHub Actions run 51928054543: Godot 4.8 Mobile/Vulkan on Mesa llvmpipe completed an actual LightmapGI bake for Verdant Reach (6 baked mesh users, 1 atlas texture, 68,001-byte .lmbake output); the 69-target batch stopped before the second region because the editor did not activate the next scene. https://github.com/dockit9-ux/create-the-game-here/actions/runs/51928054543"
+      ],
+      "notes": "StaticLightmaps/UV2 import preparation, one SettlementLightmapGI per region and independently streamed LOD0 chunk, bake fingerprinting, retry-based scene activation, and a Vulkan/LightmapGI bake workflow are implemented. One real Verdant Reach bake was observed, but all five regions plus 64 streamed chunks have not yet passed bake, save, reopen and atlas verification. No visual light-leak/seam/texel-density approval or Realme X2 Pro render review is claimed."
     }
   }
 }
