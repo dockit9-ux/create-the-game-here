@@ -15,6 +15,7 @@ public partial class OriginalActorVisual : Node3D
     public static int TeardownAnimationPlayersStillValidAfterFree { get; private set; }
     public static int TeardownBoneAttachmentsObserved { get; private set; }
     public static int TeardownBoneAttachmentsUnbound { get; private set; }
+    public static int TeardownBoneAttachmentsStillValidAfterFree { get; private set; }
 
     public static void ResetTeardownDiagnostics()
     {
@@ -24,6 +25,7 @@ public partial class OriginalActorVisual : Node3D
         TeardownAnimationPlayersStillValidAfterFree = 0;
         TeardownBoneAttachmentsObserved = 0;
         TeardownBoneAttachmentsUnbound = 0;
+        TeardownBoneAttachmentsStillValidAfterFree = 0;
     }
 
     private readonly Dictionary<string, StringName> _clips =
@@ -267,8 +269,9 @@ public partial class OriginalActorVisual : Node3D
         if (importedRoot is not null && GodotObject.IsInstanceValid(importedRoot) &&
             importedRoot.IsInsideTree())
         {
-            foreach (BoneAttachment3D attachment in
-                FindDescendants<BoneAttachment3D>(importedRoot).ToArray())
+            BoneAttachment3D[] attachments =
+                FindDescendants<BoneAttachment3D>(importedRoot).ToArray();
+            foreach (BoneAttachment3D attachment in attachments)
             {
                 if (!GodotObject.IsInstanceValid(attachment) || !attachment.IsInsideTree())
                     continue;
@@ -288,6 +291,24 @@ public partial class OriginalActorVisual : Node3D
 
                 if (attachment.BoneIdx < 0 && string.IsNullOrEmpty(attachment.BoneName))
                     TeardownBoneAttachmentsUnbound++;
+            }
+
+            // Some FBX hair/accessory BoneAttachment subtrees are referenced by
+            // importer-generated skeleton callbacks. Release the attachments
+            // explicitly while their parents and target Skeleton3D nodes are
+            // still alive, after disconnecting each signal. Their attached hair,
+            // cloth and decorative mesh descendants are freed with the attachment.
+            foreach (BoneAttachment3D attachment in attachments)
+            {
+                if (!GodotObject.IsInstanceValid(attachment))
+                    continue;
+
+                Node? attachmentParent = attachment.GetParent();
+                if (attachmentParent is not null)
+                    attachmentParent.RemoveChild(attachment);
+                attachment.Free();
+                if (GodotObject.IsInstanceValid(attachment))
+                    TeardownBoneAttachmentsStillValidAfterFree++;
             }
         }
 
