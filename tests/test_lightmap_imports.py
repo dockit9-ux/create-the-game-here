@@ -117,6 +117,33 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertNotIn("requireCollision: true", chunks)
 
 
+    def test_every_region_and_streamed_lod0_chunk_has_a_self_contained_lightmap_node(self):
+        pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
+        runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
+
+        self.assertIn("private static LightmapGI AddSettlementLightmapGi(Node3D root)", pipeline)
+        self.assertIn('Name = "SettlementLightmapGI"', pipeline)
+        self.assertIn("Directional = true", pipeline)
+        self.assertIn("AddSettlementLightmapGi(root);", pipeline)
+        self.assertIn("AddSettlementLightmapGi(chunk);", pipeline)
+        self.assertIn("AddSettlementLightmapGi(root)", pipeline)
+        self.assertIn("No LightmapGIData placeholder is attached here", pipeline)
+        self.assertIn("FindDescendants<LightmapGI>(root).ToArray()", runner)
+        self.assertIn('lightmapNodes[0].Name == "SettlementLightmapGI"', runner)
+        self.assertIn("lightmapNodeReady && collisionContractReady", runner)
+
+    def test_editor_bake_uses_godot_lightmap_plugin_and_requires_real_saved_data(self):
+        pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
+        self.assertIn('"LightmapGIEditorPlugin"', pipeline)
+        self.assertIn('lightmapEditorPlugin.Call("_bake")', pipeline)
+        self.assertIn("outputData.TakeOverPath(lightmapDataPath)", pipeline)
+        self.assertIn("bakedData.GetUserCount() <= 0", pipeline)
+        self.assertIn("bakedData.LightmapTextures.Count <= 0", pipeline)
+        self.assertIn("FileExists(lightmapDataPath)", pipeline)
+        self.assertIn("GetAllLightmapBakeTargets()", pipeline)
+        self.assertIn("streamed_lod0_chunks=64", pipeline)
+        self.assertIn("all=baked-preserved; no_placeholder_data=true", pipeline)
+
     def test_static_environment_filter_excludes_characters_and_collision_only_meshes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
