@@ -1,6 +1,15 @@
 # Unity-to-Godot source and asset port ledger
 
-Updated: 2026-12-18. This ledger deliberately distinguishes **preserved source** from **ported behavior**.
+Updated: 2026-12-26. Active production branch: `feature/aaa-interiors-five-region-production`. This ledger deliberately distinguishes **preserved source** from **ported behavior**.
+
+## Latest integration and validation checkpoint — 2026-12-26
+
+- Active production branch: `feature/aaa-interiors-five-region-production`. PR [#8](https://github.com/dockit9-ux/create-the-game-here/pull/8) integrated the campaign, character presentation, NPC/merchant routine, adaptive audio and LightmapGI preparation work into this branch at merge commit `0cf8a786e829e6e3078023ae385bece9cd20dbbc`. Stable `main` was not changed.
+- Latest no-APK validation on integration head `10f8668487a7367481347d31b18c6a51c28dcce8`: Godot 4.8 Mono/.NET 10 build succeeded; the 98 additive regional FBX sources were present; 516 Python tests passed; 345 Godot gameplay/save assertions passed with 0 failures; all 33 actor rigs and four hero forms passed their importer policy.
+- Added/connected systems include the four transformation form presentations and cinematics, facial/gaze/blink and hand/foot IK, five regional story decisions and persistent consequences, campaign ending choices, rune-sequence interior puzzles and story gates, daily villager/merchant schedules, branching bilingual dialogue, adaptive region/state score and original synthesized cues.
+- Lighting acceptance remains `uv2-ready-not-baked`: 105 static-environment FBX sidecars use StaticLightmaps with generated UV2; all five region scenes report valid UV2, but no actual editor `LightmapGIData` bake or final visual acceptance is claimed.
+- Source parity remains open despite the gameplay suite passing: the same validator reports 86 Unity runtime files (1 accepted, 19 ported awaiting engine verification, 66 partial), 9 editor tools (0 accepted, 8 awaiting verification, 1 partial), and 7 Unity test files (0 accepted, 0 awaiting verification, 7 partial). A runtime assertion pass is not a substitute for per-file Unity behavioral parity.
+- Shutdown is still not accepted as leak-free: the headless run reports detached-node `get_path` errors and 1,500 resources still in use. No APK was exported; Realme X2 Pro / Android 11 performance, thermals, battery, touch and full playthrough remain unverified.
 
 ## Snapshot from the current repository tree
 
