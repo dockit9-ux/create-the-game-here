@@ -167,14 +167,20 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("git add godot/scenes/generated/regions", workflow)
         self.assertIn("without an apk export", workflow.lower())
 
-    def test_vram_compressed_pbr_images_are_decompressed_before_imagetexture_creation(self):
+    def test_runtime_pbr_maps_retain_astc_or_etc2_without_rgba_expansion_and_dispose_images(self):
         factory = (ROOT / "godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs").read_text(encoding="utf-8")
-        self.assertIn("private static void DecompressForImageTexture(Image image, string label)", factory)
-        self.assertIn("Error error = image.Decompress()", factory)
-        self.assertIn("image.IsCompressed()", factory)
-        self.assertLess(factory.index("DecompressForImageTexture(albedoImage"), factory.index("ImageTexture.CreateFromImage(albedoImage)"))
-        self.assertLess(factory.index("DecompressForImageTexture(normalImage"), factory.index("ImageTexture.CreateFromImage(normalImage)"))
-        self.assertLess(factory.index("DecompressForImageTexture(ormImage"), factory.index("ImageTexture.CreateFromImage(ormImage)"))
+        self.assertIn("private static Texture2D CreateRuntimeTexture(", factory)
+        self.assertIn("new PortableCompressedTexture2D { KeepCompressedBuffer = true }", factory)
+        self.assertIn("PortableCompressedTexture2D.CompressionMode.Astc", factory)
+        self.assertIn("PortableCompressedTexture2D.CompressionMode.Etc2", factory)
+        self.assertIn("texture.GetCompressionMode()", factory)
+        self.assertIn("ImageTexture.CreateFromImage(image)", factory)
+        self.assertIn("albedoImage.Dispose()", factory)
+        self.assertIn("normalImage.Dispose()", factory)
+        self.assertIn("ormImage.Dispose()", factory)
+        self.assertIn("ASTC/ETC2", factory)
+        self.assertNotIn("DecompressForImageTexture", factory)
+
 
     def test_three_campaign_decision_routes_are_played_and_save_roundtripped(self):
         runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
