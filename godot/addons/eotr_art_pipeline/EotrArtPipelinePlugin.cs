@@ -511,6 +511,34 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         }
     }
 
+    private async Task<Node> OpenAndSelectBakeScene(
+        EditorInterface editor, string scenePath, string sceneLabel)
+    {
+        // EditorInterface.OpenSceneFromPath intentionally ignores requests while
+        // Godot is transitioning scene tabs. Retry until the requested scene is
+        // actually the active edited root; merely existing in GetOpenScenes is
+        // not enough because the editor may have several tabs open.
+        for (int frame = 0; frame < 3600; frame++)
+        {
+            Node? root = editor.GetEditedSceneRoot();
+            if (root is not null &&
+                string.Equals(root.SceneFilePath, scenePath, StringComparison.Ordinal))
+                return root;
+
+            if (frame % 12 == 0)
+                editor.OpenSceneFromPath(scenePath);
+
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        Node? activeRoot = editor.GetEditedSceneRoot();
+        string activePath = activeRoot?.SceneFilePath ?? "<no-edited-scene>";
+        string openScenes = string.Join(", ", editor.GetOpenScenes());
+        throw new InvalidOperationException(
+            $"Godot editor did not activate the {sceneLabel} scene. " +
+            $"requested={scenePath}; active={activePath}; open=[{openScenes}].");
+    }
+
     /// <summary>
     /// Runs Godot's real editor LightmapGI bake operation for each authored region.
     /// The empty LightmapGIData created below is only assigned an output path; its
@@ -548,24 +576,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     throw new FileNotFoundException(
                         $"The authored {regionId} art scene is missing: {scenePath}");
 
-                editor.OpenSceneFromPath(scenePath);
-                bool sceneReady = false;
-                for (int frame = 0; frame < 180; frame++)
-                {
-                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                    Node? currentRoot = editor.GetEditedSceneRoot();
-                    if (currentRoot is not null &&
-                        string.Equals(currentRoot.SceneFilePath, scenePath, StringComparison.Ordinal))
-                    {
-                        sceneReady = true;
-                        break;
-                    }
-                }
-                if (!sceneReady)
-                    throw new InvalidOperationException(
-                        $"Godot editor did not finish opening the {regionId} region scene.");
-
-                Node root = editor.GetEditedSceneRoot()!;
+                Node root = await OpenAndSelectBakeScene(editor, scenePath, regionId);
                 LightmapGI? lightmap = root.FindChild(
                     "SettlementLightmapGI", recursive: true, owned: false) as LightmapGI;
                 if (lightmap is null)
@@ -622,24 +633,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
             foreach ((string regionId, string scenePath) in bakeTargets)
             {
-                editor.OpenSceneFromPath(scenePath);
-                bool sceneReady = false;
-                for (int frame = 0; frame < 180; frame++)
-                {
-                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                    Node? currentRoot = editor.GetEditedSceneRoot();
-                    if (currentRoot is not null &&
-                        string.Equals(currentRoot.SceneFilePath, scenePath, StringComparison.Ordinal))
-                    {
-                        sceneReady = true;
-                        break;
-                    }
-                }
-                if (!sceneReady)
-                    throw new InvalidOperationException(
-                        $"Could not reopen saved {regionId} scene for bake verification.");
-
-                Node root = editor.GetEditedSceneRoot()!;
+                Node root = await OpenAndSelectBakeScene(editor, scenePath, regionId + " bake verification");
                 LightmapGI? lightmap = root.FindChild(
                     "SettlementLightmapGI", recursive: true, owned: false) as LightmapGI;
                 LightmapGIData? data = lightmap?.LightData;
