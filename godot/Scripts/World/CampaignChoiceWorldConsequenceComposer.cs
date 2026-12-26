@@ -94,7 +94,7 @@ public static class CampaignChoiceWorldConsequenceComposer
             return false;
         }
 
-        CampaignChapterDefinition? chapter = CampaignChapterJournal.Chapters.FirstOrDefault(item =>
+        EchoesOfTheRift.Systems.CampaignChapterDefinition? chapter = CampaignChapterJournal.Chapters.FirstOrDefault(item =>
             item.RegionId == normalizedRegion);
         if (chapter is null)
         {

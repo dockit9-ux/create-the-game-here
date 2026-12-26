@@ -125,6 +125,8 @@ public partial class AudioManager : Node
     private ScoreState _scoreState = ScoreState.Menu;
     private ScoreState _stateBeforeTransformation = ScoreState.Explore;
     private ScoreState _stateBeforeCombat = ScoreState.Explore;
+    private ScoreState _stateBeforeCampaignEnding = ScoreState.Explore;
+    private bool _campaignEndingActive;
     private string _regionId = "verdant_reach";
     private string _weatherId = "clear";
     private double _musicClock;
@@ -639,6 +641,50 @@ public partial class AudioManager : Node
         string state = ResolveCampaignEndingMusicState(endingId);
         if (!string.IsNullOrEmpty(state))
             SetMusicState(state, 2.8f);
+    }
+
+    /// <summary>Starts the dedicated adaptive-score state for the selected epilogue route.</summary>
+    public void BeginCampaignEnding(CampaignEndingRoute route)
+    {
+        string state = route switch
+        {
+            CampaignEndingRoute.Restoration => "ending_seal",
+            CampaignEndingRoute.Balance => "ending_names",
+            CampaignEndingRoute.Containment => "ending_rift",
+            _ => ""
+        };
+        if (string.IsNullOrEmpty(state))
+            return;
+
+        if (!_campaignEndingActive)
+        {
+            _stateBeforeCampaignEnding = _scoreState is
+                ScoreState.EndingSeal or ScoreState.EndingNames or ScoreState.EndingRift
+                    ? ScoreState.Explore
+                    : _scoreState;
+            _campaignEndingActive = true;
+        }
+        SetMusicState(state, 2.4f);
+    }
+
+    /// <summary>Returns to the prior gameplay score after the epilogue viewport is released.</summary>
+    public void EndCampaignEnding()
+    {
+        if (!_campaignEndingActive)
+            return;
+
+        _campaignEndingActive = false;
+        string state = _stateBeforeCampaignEnding switch
+        {
+            ScoreState.Menu => "menu",
+            ScoreState.Opening => "opening",
+            ScoreState.Dialogue => "dialogue",
+            ScoreState.Combat => "combat",
+            ScoreState.Boss => "boss",
+            ScoreState.Transformation => "transformation",
+            _ => "explore"
+        };
+        SetMusicState(state, 2.2f);
     }
 
     /// <summary>Plays the one-time, original synthesized stinger for a newly committed ending.</summary>

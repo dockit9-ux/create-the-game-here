@@ -631,8 +631,7 @@ public partial class CampaignEndingCinematicStage : Control
     public override void _ExitTree()
     {
         if (AudioManager.Instance is { } audio &&
-            GodotObject.IsInstanceValid(audio) &&
-            audio.CurrentMusicState == "ending")
+            GodotObject.IsInstanceValid(audio))
             audio.EndCampaignEnding();
 
         if (_motes is not null && GodotObject.IsInstanceValid(_motes))

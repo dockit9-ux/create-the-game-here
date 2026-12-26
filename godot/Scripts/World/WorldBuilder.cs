@@ -174,7 +174,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
     private void OnCampaignStoryChoiceRecorded(string choiceId, string optionId)
     {
-        CampaignChapterDefinition? chapter = CampaignChapterJournal.Chapters.FirstOrDefault(item =>
+        EchoesOfTheRift.Systems.CampaignChapterDefinition? chapter = CampaignChapterJournal.Chapters.FirstOrDefault(item =>
             item.RegionId == _region.Id);
         if (chapter is null || chapter.StoryChoiceId != choiceId ||
             !EnvironmentReady || !IsInsideTree())
