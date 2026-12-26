@@ -79,6 +79,23 @@ public partial class QuestService : Node
         return true;
     }
 
+    /// <summary>Records an item reward/gather in the durable world-event stream.</summary>
+    public void RecordItemAcquired(string itemId, int quantity = 1)
+    {
+        if (string.IsNullOrWhiteSpace(itemId) || quantity <= 0)
+            return;
+        string canonicalId = GameCatalog.NormalizeItemId(itemId);
+        AddProgressBySignal("world.item_acquired." + canonicalId, quantity);
+    }
+
+    /// <summary>Records the stable ID of a door after its opening animation completes.</summary>
+    public void RecordDoorOpened(string doorId)
+    {
+        if (string.IsNullOrWhiteSpace(doorId))
+            return;
+        AddProgressBySignal("world.door_opened." + doorId);
+    }
+
     public bool TryRecordStoryChoice(
         string choiceId,
         string optionId,
@@ -108,7 +125,7 @@ public partial class QuestService : Node
         if (!InventoryService.Instance.AddItem(option.RewardItemId, option.RewardItemQuantity))
             InventoryService.Instance.AddCurrency(25 * option.RewardItemQuantity);
         else
-            QuestSignalBus.Publish("world.item_acquired." + option.RewardItemId, option.RewardItemQuantity);
+            RecordItemAcquired(option.RewardItemId, option.RewardItemQuantity);
 
         selectedOption = option;
         QuestUpdated?.Invoke(definition.UnlockQuestId);

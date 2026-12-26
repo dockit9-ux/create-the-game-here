@@ -594,8 +594,10 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         // Commit persistent world state only after every configured reward is delivered.
         WorldPersistentState.Instance.MarkCacheOpened(Identifier);
         _cacheOpened = true;
+        if (primaryQuantity > 0)
+            QuestService.Instance.RecordItemAcquired(primaryId, primaryQuantity);
         if (bonusQuantity > 0)
-            QuestService.Instance.AddProgressBySignal("world.item_acquired." + bonusId, bonusQuantity);
+            QuestService.Instance.RecordItemAcquired(bonusId, bonusQuantity);
         WorldService.Instance.RecordTreasureOpened();
         CacheOpened?.Invoke();
         PlayTreasureChestOpenPresentation();
@@ -625,6 +627,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         }
 
         WorldService.Instance.RecordResourceGathered(id, quantity);
+        QuestService.Instance.RecordItemAcquired(id, quantity);
         if (!string.IsNullOrWhiteSpace(AdditionalQuestSignalId))
             QuestService.Instance.AddProgressBySignal(AdditionalQuestSignalId, quantity);
         return true;
@@ -682,7 +685,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         _doorOpening = false;
         WorldPersistentState.Instance.MarkDoorOpened(Identifier);
         QuestService.Instance.AddProgressBySignal("world.ancient_door_opened");
-        QuestService.Instance.AddProgressBySignal("world.door_opened." + Identifier);
+        QuestService.Instance.RecordDoorOpened(Identifier);
         SetDoorSolidCollisionEnabled(false);
         if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
             GD.PushWarning($"Ancient door '{Identifier}' opened, but the checkpoint could not be written.");
