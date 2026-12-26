@@ -1331,23 +1331,35 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         PrepareLightmapBakeStatus(root, path);
         GD.Print(
             $"[EOTR][ART] Final scene '{path}' marks {collisionOnlyMeshes} terrain collision-only meshes GI-disabled.");
+        // PackedScene is a temporary RefCounted resource created solely for
+        // this synchronous Pack/Save transaction. Dispose the managed wrapper
+        // immediately afterwards instead of leaving more than 100 scene-resource
+        // finalizers for the importer's later GC pass; the serialized .tscn and
+        // all resources referenced by it remain saved and independently loadable.
         var packed = new PackedScene();
-        Error packError = packed.Pack(root);
-        if (packError != Error.Ok)
+        try
         {
-            GD.PushError($"Could not pack derived EOTR scene '{path}': {packError}");
-            return false;
-        }
+            Error packError = packed.Pack(root);
+            if (packError != Error.Ok)
+            {
+                GD.PushError($"Could not pack derived EOTR scene '{path}': {packError}");
+                return false;
+            }
 
-        Error saveError = ResourceSaver.Save(packed, path);
-        if (saveError != Error.Ok)
+            Error saveError = ResourceSaver.Save(packed, path);
+            if (saveError != Error.Ok)
+            {
+                GD.PushError($"Could not save derived EOTR scene '{path}': {saveError}");
+                return false;
+            }
+
+            GD.Print("[EOTR][ART] Saved source-derived scene: " + path);
+            return true;
+        }
+        finally
         {
-            GD.PushError($"Could not save derived EOTR scene '{path}': {saveError}");
-            return false;
+            packed.Dispose();
         }
-
-        GD.Print("[EOTR][ART] Saved source-derived scene: " + path);
-        return true;
     }
 
     private static void SetOwnerRecursively(Node node, Node owner)
